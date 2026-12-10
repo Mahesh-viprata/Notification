@@ -1,0 +1,330 @@
+{
+  "@@locale": "en",
+  "appTitle": "FinRoute Collect",
+  "appTagline": "Microfinance & Weekly Collection Tracker",
+  "appSubtitle": "Weekly Collections & Ledger",
+  "languageEnglish": "English",
+  "languageTelugu": "తెలుగు",
+
+  "navCollect": "Collect",
+  "navLedger": "Ledger",
+  "navCash": "Cash",
+  "navMore": "More",
+  "navTracker": "Weekly Tracker",
+  "navArchive": "Loan Archive",
+  "navSettings": "Settings",
+  "navLogout": "Sign out",
+
+  "kpiOriginalCapital": "Original capital",
+  "kpiCapitalBadge": "Capital",
+  "kpiTotalPayable": "Total payable",
+  "kpiCycleBadge": "Cycle",
+  "kpiTotalCollections": "Total collections",
+  "kpiBalanceDue": "Balance due",
+  "kpiNetCash": "Net cash in hand",
+  "kpiActiveLoans": "Active loans",
+  "kpiPaidOffLoans": "Paid off loans",
+
+  "toolbarSearchPlaceholder": "Search customer (తెలుగు / Eng), phone, ID…",
+  "toolbarAllStatuses": "All statuses",
+  "toolbarActiveOnly": "Active loans only",
+  "toolbarPaidOffOnly": "Paid off only",
+  "toolbarFilterVillage": "Filter by village",
+  "toolbarAllVillages": "All villages",
+  "toolbarFullTable": "Full table",
+  "toolbarQuickCollect": "Quick collect",
+
+  "actionAddCustomer": "Add customer",
+  "actionAddVillage": "Add village",
+  "actionAddWeek": "Add week",
+  "actionDeleteWeek": "Delete week",
+  "actionArchiveRenew": "Archive & renew",
+  "actionRenewLoan": "Renew loan",
+  "actionExportPdf": "Download PDF",
+  "actionExportCsv": "Export CSV",
+  "actionMyData": "My data (JSON backup)",
+  "actionLenderDetails": "Lender details",
+  "actionHistory": "Change history",
+  "actionPeriods": "Periods",
+  "actionPassword": "Change password",
+  "actionGuide": "Guide",
+  "actionSyncNow": "Sync now",
+  "actionSave": "Save",
+  "actionSaveAndNext": "Save & next",
+  "actionCancel": "Cancel",
+  "actionDelete": "Delete",
+  "actionEdit": "Edit",
+  "actionRefresh": "Refresh",
+  "actionClose": "Close",
+  "actionConfirm": "Confirm",
+  "actionRetry": "Try again",
+  "actionCall": "Call",
+  "actionWhatsApp": "WhatsApp",
+  "actionMove": "Move",
+  "actionRestore": "Restore",
+
+  "statusActive": "Active",
+  "statusPaidOff": "Paid off",
+  "statusArchived": "Archived",
+  "statusDeleted": "Deleted",
+  "statusPending": "Pending",
+
+  "syncAllSaved": "All changes saved ✓",
+  "syncSaving": "Saving {count}…",
+  "@syncSaving": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncWaitingShort": "{count} waiting",
+  "@syncWaitingShort": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncWaiting": "{count} change(s) waiting for internet. They are kept on this device and will be sent automatically.",
+  "@syncWaiting": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncFailed": "{count} change(s) could not be saved and need your attention.",
+  "@syncFailed": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncAuthBlocked": "{count} change(s) cannot be sent: please sign out and sign in again. They are kept on this device.",
+  "@syncAuthBlocked": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "syncNextTry": "Next try in {seconds}s",
+  "@syncNextTry": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "syncDetails": "Details",
+  "syncHide": "Hide",
+  "syncTryNow": "Try now",
+  "syncLocalDataNotice": "Showing data saved on this device",
+
+  "welcomeBadge": "Private database per business",
+  "welcomeTitle": "Weekly collection ledger for microfinance routes",
+  "welcomeSubtitle": "Record village-by-village payments, check balances at a glance, settle weekly cash, and keep working even without signal.",
+  "welcomeSignIn": "Partner sign in",
+  "welcomeContactWhatsApp": "Contact on WhatsApp",
+  "welcomePointOffline": "Works without signal — saves to phone first and syncs in order",
+  "welcomePointBilingual": "English & Telugu — Telugu names and Excel-safe exports",
+  "welcomePointPeriods": "4-month periods — locked reports (PDF, CSV, JSON) kept for good",
+  "welcomePointSingleDevice": "One phone per account — prevents conflicting edits",
+
+  "loginTitle": "Sign in to your ledger",
+  "loginEmailLabel": "Authorized email",
+  "loginEmailHint": "Enter your registered email",
+  "loginPasswordLabel": "Access password",
+  "loginPasswordHint": "Enter password",
+  "loginRememberMe": "Keep me signed in for 7 days",
+  "loginForgotPassword": "Forgot password?",
+  "loginConsentPrefix": "I accept the Terms of Service and Privacy Policy and consent to record this session and process collection ledger data.",
+  "loginSubmit": "Sign in to tracker",
+  "loginVerifying": "Verifying credentials…",
+  "loginSecurityFooter": "Encrypted session — private database per business",
+
+  "quickCollectTitle": "Weekly quick collect",
+  "quickCollectPaidCount": "{paid}/{total} paid",
+  "@quickCollectPaidCount": {
+    "placeholders": {
+      "paid": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "quickCollectQuickFill": "Quick fill",
+  "quickCollectLastWeek": "Last wk {amount}",
+  "@quickCollectLastWeek": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "quickCollectClear": "Clear {amount}",
+  "@quickCollectClear": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "quickCollectGeneral": "General",
+  "quickCollectAddWeekFirst": "Add a week column first to start collecting.",
+
+  "tableCustomerId": "Customer ID",
+  "tableCustomerName": "Customer name",
+  "tableMobileNumber": "Mobile number",
+  "tableVillageName": "Village name",
+  "tableGivenDate": "Given date",
+  "tableTotalPaid": "Total paid",
+  "tableRemainingDue": "Remaining due",
+  "tableWeek": "Week",
+  "tableTotals": "Totals",
+  "tableNoCustomersFound": "No customers match your search.",
+
+  "cashTitle": "Weekly cash settlement",
+  "cashPreviousInHand": "Previous cash in hand",
+  "cashCollectionsReceived": "Collections received",
+  "cashExpenses": "Expenses & adjustments",
+  "cashAmountGiven": "Loan amounts given",
+  "cashSalaries": "Salaries",
+  "cashNetClosing": "Net cash in hand",
+
+  "archiveEmptyTitle": "No loans archived yet",
+  "archiveEmptyDesc": "Completed loan cycles and deleted customer records are preserved here.",
+  "archiveDateArchived": "Date archived",
+  "archivePayable": "Payable (₹)",
+  "archiveTotalRepaid": "Total repaid (₹)",
+  "archiveFinalBalance": "Final balance (₹)",
+  "archiveReasonNotes": "Reason / notes",
+
+  "historyTitle": "Change history",
+  "historySubtitle": "Every change to payments, customers, weeks, and cash (latest 300).",
+  "historySearchPlaceholder": "Search by customer, week, amount, or person…",
+  "historyEmpty": "No changes recorded yet.",
+  "historyNoMatch": "No changes match your search.",
+
+  "periodsTitle": "Periods",
+  "periodsSubtitle": "Saved reports of closed periods, the cash book, and corrections.",
+  "periodsPrevious": "Previous periods ({count})",
+  "@periodsPrevious": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "periodsCashBook": "Cash book",
+  "periodsCorrections": "Corrections ({count})",
+  "@periodsCorrections": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "periodsCloseCurrent": "Close current period",
+  "periodsNoPeriods": "No period has been closed yet.",
+  "periodsViewPdf": "View PDF",
+  "periodsSpreadsheet": "Spreadsheet",
+  "periodsDataFile": "Data file",
+  "periodsReminderBanner": "The period from {startDate} is complete ({weekCount} weeks). Close it to save reports and start fresh.",
+  "@periodsReminderBanner": {
+    "placeholders": {
+      "startDate": { "type": "String" },
+      "weekCount": { "type": "int" }
+    }
+  },
+  "periodsReviewAndClose": "Review & close",
+  "periodsRemindNextSunday": "Remind next Sunday",
+
+  "whatsappPaymentReminder": "Namaste {name} garu, reminder from FinRoute: Your weekly installment of {amount} is due. Remaining loan balance: {balance}. Thank you!",
+  "@whatsappPaymentReminder": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "amount": { "type": "String" },
+      "balance": { "type": "String" }
+    }
+  },
+  "whatsappPaymentReceipt": "Namaste {name} garu, thank you! Received payment of {amount} towards your loan on {date}. Remaining loan balance: {balance}. - FinRoute",
+  "@whatsappPaymentReceipt": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "amount": { "type": "String" },
+      "date": { "type": "String" },
+      "balance": { "type": "String" }
+    }
+  },
+  "whatsappLeadInquiry": "Hello! I am interested in FinRoute Collect for our collection routes.",
+  "actionSendReceipt": "Send receipt",
+  "quickCollectUnpaid": "Unpaid this week",
+  "planExpiringBanner": "Your FinRoute Collect plan ends in {days} day(s) ({date}). Contact support to renew.",
+  "@planExpiringBanner": {
+    "placeholders": {
+      "days": { "type": "int" },
+      "date": { "type": "String" }
+    }
+  },
+  "planExpiredBanner": "Your FinRoute Collect plan ended on {date}. Please renew to continue uninterrupted service.",
+  "@planExpiredBanner": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "planRenewNow": "Renew now",
+  "planDismissToday": "Dismiss today",
+  "lenderAccountEmail": "Account email",
+  "lenderSubscriptionPlan": "Subscription plan",
+  "lenderPlanEnds": "Ends {date}",
+  "@lenderPlanEnds": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "archiveSearchPlaceholder": "Search archive by name, ID, village…",
+  "archiveFilterAll": "All",
+  "archiveFilterRenewed": "Renewed",
+  "archivePaymentsSnapshot": "Weekly payments",
+  "periodsFromMonth": "From month",
+  "periodsToMonth": "To month",
+  "periodsClearFilter": "Clear",
+  "periodsNoRange": "No period in that range.",
+  "correctionTypeLabel": "Correction type",
+  "correctionPayment": "Payment correction",
+  "correctionExpenses": "Expenses correction",
+  "correctionLoansGiven": "Loans given correction",
+  "correctionSalaries": "Salaries correction",
+  "correctionChooseCustomer": "Please choose a customer.",
+  "correctionBookInWeek": "Book in open week",
+  "correctionCorrectsWeek": "Corrects closed week (optional)",
+  "correctionNoneSelected": "Not linked to a specific week",
+  "correctionAmountRequired": "Enter a non-zero amount",
+  "correctionReasonRequired": "Reason is required",
+  "correctionReasonHint": "e.g. Week 2 payment of ₹500 was missed",
+  "correctionBookedIn": "Booked in {week}",
+  "@correctionBookedIn": {
+    "placeholders": {
+      "week": { "type": "String" }
+    }
+  },
+  "closePeriodUnlockHint": "Confirm the checkbox above to unlock period closing.",
+  "closePeriodPaidThisPeriod": "Paid this period: {amount}",
+  "@closePeriodPaidThisPeriod": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "closePeriodMoreCustomers": "+ {count} more customers included in PDF & CSV",
+  "@closePeriodMoreCustomers": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "cashNotesLabel": "Cash notes (optional)",
+  "cashNotesHint": "Field expenses or settlement remarks",
+  "cashResetManual": "Use auto carry-forward",
+  "historyActionAdded": "Added",
+  "historyActionUpdated": "Updated",
+  "historyActionDeleted": "Deleted",
+  "historyByUser": "by {user}",
+  "@historyByUser": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+  "showPasswordLabel": "Show password",
+  "hidePasswordLabel": "Hide password",
+
+  "signOutUnsentTitle": "Unsent changes on this device",
+  "signOutUnsentMessage": "{count} change(s) have not reached the server yet. They stay on this device and will be sent next time you sign in online. Sign out anyway?",
+  "@signOutUnsentMessage": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorGeneric": "Something went wrong. Your saved data is safe.",
+  "errorOffline": "No internet connection. Working in offline mode.",
+  "debugWidgetGallery": "Design system gallery"
+}

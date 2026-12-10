@@ -1,0 +1,53 @@
+# FinRoute Collect — Development Checklist
+
+- [x] **Phase 1 — Documentation & Live Web App Analysis**
+- [x] **Phase 2 — Mobile-Native BLoC Architecture & Design Plan**
+- [x] **Phase 3 — Project Foundation**
+  - [x] Remove unused desktop/web platforms (`linux/`, `macos/`, `web/`, `windows/`)
+  - [x] Configure app identity (`FinRoute Collect`, `com.finroute.collect`, Android minSdk 24, release `INTERNET` permission, `allowBackup="false"`, `tel:`/`https:`/`whatsapp:` queries, iOS Info.plist & bundle IDs)
+  - [x] Bundle brand assets (`finroute_logo.png`, launcher icons, landing previews) and offline fonts (`Inter` + `NotoSansTelugu` 400–700)
+  - [x] Install & lock verified packages (`flutter_bloc`, `get_it`, `go_router`, `supabase_flutter`, `drift`, `flutter_secure_storage`, `printing`, `pdf`, `two_dimensional_scrollables`, `crypto`, `very_good_analysis`, etc.)
+  - [x] Configure build-time `.env` (`AppEnv`), git-ignored `.env`, and `.env.example`
+  - [x] Build Material 3 design system tokens (`AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`, `AppTheme`)
+  - [x] Migrate bilingual EN/TE strings to `gen-l10n` ARB files + `LocaleCubit`
+  - [x] Implement core services (`AppFailure`, `SecureStorageService`, `AppPreferences`, `MasterSupabaseService`, `TenantSupabaseManager`, `ReachabilityService`, `ErrorReporter`, `VisitTracker`, `DeviceInfoService`)
+  - [x] Build reusable design-system widgets (`FinRouteButton`, `FinRouteTextField`, `FinRouteAmountField`, `FinRouteCard`, `RuledSummaryPanel`, `StatusPill`, `SyncStatusPill`, `LanguageToggle`, `showAppBottomSheet`, `showAppConfirmDialog`, empty/error/skeleton states) + debug Widget Gallery
+  - [x] Set up `get_it` DI container, `go_router` route skeleton, and `bootstrap.dart` crash hooks
+  - [x] Complete Phase 3 spikes (Telugu PDF shaping, SQLite at-rest storage, dynamic tenant JWT) & pass unit/widget tests
+- [x] **Phase 4 — Auth, Onboarding & Single-Device Session**
+  - [x] Refined design tokens, typography scale, borderless status pills, and ruled KPI panel with progress bar
+  - [x] Compact bilingual `WelcomeScreen` + `WhatsAppInquirySheet` (`+91 89783 88567`)
+  - [x] `LoginScreen` with validation, 7-day Remember Me, Terms & Privacy consent, and `ForgotPasswordSheet`
+  - [x] `SupabaseAuthRepository` (`tenant-login`, legacy `verify_tenant_login` fallback, `USER_LOGIN` audit, `tenant-session` logout/change_password/heartbeat)
+  - [x] `AuthBloc` + `SessionMonitorCubit` (60s heartbeat, app-resume check, local expiry, offline-launch guard)
+  - [x] `ChangePasswordSheet` (voluntary & forced `mustChangePassword`)
+  - [x] Auth-guarded `AppRouter` + 4-tab mobile `LedgerShellScreen` (`Collect`, `Ledger`, `Cash`, `More`)
+  - [x] Unit & widget tests for `AuthBloc`, `SessionMonitorCubit`, Welcome/Login/Shell flow
+- [x] **Phase 5 — Local Drift Mirror & Offline FIFO Outbox Engine**
+  - [x] Drift `AppDatabase` with 10 tenant-scoped tables + generated schema (`app_database.g.dart`)
+  - [x] `LedgerLocalDao` with atomic snapshot sync, optimistic payment upsert + outbox enqueue, FIFO coalescing, and crash recovery
+  - [x] `OutboxExecutors` implementing all 14 web mutations + `lenderProfile` + RPC fallbacks
+  - [x] `OutboxSyncEngine` (single-flight FIFO, `[5s, 15s, 60s, 120s]` backoff, exact web error classification) & `SyncCubit`
+  - [x] `TenantLedgerRemoteDataSource` (parallel fetch of all 9 live tenant tables with ascending sort) & `LedgerRepository`
+  - [x] Pure `LedgerCalculator` matching all web formulas (KPIs, rolling cash reconciliation, adjustments, 4-month/17-week period due, village grouping)
+  - [x] Unit tests for `LedgerCalculator`, `OutboxSyncEngine`, and Drift `LedgerLocalDao`
+- [x] **Phase 6 — Core Collection, Ledger, Cash, Archive & Route Management Screens**
+  - [x] Logo-only AppBar (`FinRouteLogo`) + tappable live `SyncStatusPill` + `LanguageToggle` + `SyncStatusBar` + `UnsentChangesSheet`
+  - [x] `QuickCollectTab` (week selector + date badge, live paid/collected progress, instant search, village & status filters, `Last wk` & `Clear` presets, Save & Next auto-focus)
+  - [x] `LedgerDirectoryTab` (live `RuledSummaryPanel`, collapsible village sections, reorder mode, and 2D sticky `FullMatrixGrid`)
+  - [x] `WeeklyCashTab` (Weekly Cash Settlement with rolling carry-forward + Cash Book view)
+  - [x] `ArchiveScreen` (Loan Archive list with Restore and Permanent Delete)
+  - [x] Interactive sheets: `CustomerQuickSheet` (metrics, Call, WhatsApp reminder, tappable weekly timeline, Move village), `AddEditCustomerSheet`, `RenewLoanSheet`, `DeleteCustomerSheet`, `AddVillageSheet`, `AddWeekSheet`, `EditWeekOneDateSheet`, `BatchArchiveRenewSheet`, `LenderProfileSheet`
+  - [x] 4-month Period Reminder banner with snooze until next Sunday + unsent-outbox sign-out guard
+- [x] **Phase 7 — Change History, Periods, Close Period Wizard & Exports**
+  - [x] `ChangeLogService` & `ChangeHistoryScreen` (latest 300 rows from `change_log`, searchable old → new currency diffs)
+  - [x] `PeriodsScreen` (3 tabs: Previous periods with 600s signed-URL PDF/CSV/JSON downloads, Cash book by year, Corrections CRUD on `adjustments`)
+  - [x] `PeriodCloseService` & `ClosePeriodScreen` (0-pending outbox gate, reconciled review, PDF/CSV/`finroute-period-archive` v1 JSON + SHA-256 upload to `period-reports` + `finroute_close_period` RPC)
+  - [x] `LedgerExportService` (A4 Landscape Telugu-safe PDF via `Printing.convertHtml` + pure-Dart fallback, Excel UTF-8 BOM CSV with formula protection, complete 12-table paginated `finroute-tenant-backup` v1 JSON backup)
+  - [x] Unit tests for `LedgerExportService`, `ChangeLogService`, and `PeriodCloseService`
+- [x] **Phase 8 — Bilingual Guided Tour & UI Polish**
+  - [x] 8-chapter bilingual EN/తెలుగు look-only `GuidedTourCatalog` & interactive `GuidedTourSheet` persisted in `AppPreferences`
+  - [x] Unit tests verifying EN/TE parity across all 8 chapters
+- [x] **Phase 9 — QA, Launcher Icons & Device Verification**
+  - [x] Generated official FinRoute launcher icons across all Android (`mipmap-mdpi` → `xxxhdpi`) and iOS (`AppIcon.appiconset`) sizes
+  - [x] Verified `dart format`, `flutter analyze` (0 issues), full `flutter test` suite, and live Android device installation & walkthrough

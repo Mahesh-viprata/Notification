@@ -43,3 +43,18 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local environment secrets, signing keys & build configs
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+key.properties
+/android/key.properties
+
+# Local codebase indexing / scratch caches
+graft/
+.ignore
+
+
