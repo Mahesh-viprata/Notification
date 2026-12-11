@@ -1,13 +1,13 @@
-import 'dart:async';
-
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/widgets/finroute_button.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shimmer/shimmer.dart';
 
-/// Actionable empty state inviting the operator to take the next step.
+/// Actionable empty state adapting cleanly across Light & Dark themes.
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     required this.icon,
@@ -26,6 +26,7 @@ class AppEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     return Center(
       child: Padding(
@@ -36,14 +37,15 @@ class AppEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 62,
+                height: 62,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  borderRadius: AppRadii.card,
-                  border: Border.all(color: AppColors.rule),
+                  color: p.surface,
+                  borderRadius: AppRadii.hero,
+                  border: Border.all(color: p.accentBorder),
+                  boxShadow: p.cardShadow,
                 ),
-                child: Icon(icon, size: 26, color: AppColors.slate),
+                child: Icon(icon, size: 26, color: p.accent),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
@@ -88,6 +90,7 @@ class AppErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     final l10n = context.l10n;
     return Center(
@@ -99,17 +102,17 @@ class AppErrorState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 62,
+                height: 62,
                 decoration: BoxDecoration(
-                  color: AppColors.dangerSoft,
-                  borderRadius: AppRadii.card,
-                  border: Border.all(color: AppColors.dangerBorder),
+                  color: p.dangerSoft,
+                  borderRadius: AppRadii.hero,
+                  border: Border.all(color: p.dangerBorder),
                 ),
-                child: const Icon(
-                  Icons.error_outline_rounded,
+                child: Icon(
+                  LucideIcons.circleAlert,
                   size: 26,
-                  color: AppColors.danger,
+                  color: p.danger,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -128,7 +131,7 @@ class AppErrorState extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 FinRouteButton(
                   label: l10n.actionRetry,
-                  icon: Icons.refresh_rounded,
+                  icon: LucideIcons.refreshCw,
                   onPressed: onRetry,
                   compact: true,
                 ),
@@ -141,8 +144,8 @@ class AppErrorState extends StatelessWidget {
   }
 }
 
-/// Lightweight animated skeleton placeholder respecting OS reduce-motion.
-class AppSkeletonBox extends StatefulWidget {
+/// Silky adaptive Light/Dark shimmer placeholder honoring OS reduced-motion.
+class AppSkeletonBox extends StatelessWidget {
   const AppSkeletonBox({
     required this.height,
     super.key,
@@ -155,67 +158,33 @@ class AppSkeletonBox extends StatefulWidget {
   final BorderRadius? borderRadius;
 
   @override
-  State<AppSkeletonBox> createState() => _AppSkeletonBoxState();
-}
-
-class _AppSkeletonBoxState extends State<AppSkeletonBox>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    );
-    unawaited(_controller.repeat(reverse: true));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final radius = widget.borderRadius ?? BorderRadius.circular(AppRadii.sm);
+    final radius = borderRadius ?? BorderRadius.circular(12);
 
-    if (reduceMotion) {
-      return Container(
-        width: widget.width,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
-          borderRadius: radius,
-        ),
-      );
-    }
+    final box = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: p.shimmerBase,
+        borderRadius: radius,
+      ),
+    );
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final color = Color.lerp(
-          AppColors.surfaceSubtle,
-          AppColors.rule,
-          _controller.value,
-        );
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: radius,
-          ),
-        );
-      },
+    if (reduceMotion) return box;
+
+    return Shimmer.fromColors(
+      baseColor: p.shimmerBase,
+      highlightColor: p.shimmerHighlight,
+      period: const Duration(milliseconds: 1300),
+      child: box,
     );
   }
 }
 
-/// Skeleton loading placeholder shaped like the ruled KPI panel + route cards.
+/// Shimmer loading placeholder shaped like the Royal Aurora Hero + Grouped
+/// Ledger sheet.
 class LedgerSkeletonView extends StatelessWidget {
   const LedgerSkeletonView({super.key});
 
@@ -225,14 +194,13 @@ class LedgerSkeletonView extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.screenPadding),
       physics: const NeverScrollableScrollPhysics(),
       children: [
-        AppSkeletonBox(height: 144, borderRadius: AppRadii.card),
+        AppSkeletonBox(height: 158, borderRadius: AppRadii.hero),
         const SizedBox(height: AppSpacing.lg),
         AppSkeletonBox(height: 44, borderRadius: AppRadii.input),
         const SizedBox(height: AppSpacing.md),
-        for (var i = 0; i < 4; i++) ...[
-          AppSkeletonBox(height: 96, borderRadius: AppRadii.card),
-          const SizedBox(height: AppSpacing.md),
-        ],
+        AppSkeletonBox(height: 20, width: 120, borderRadius: AppRadii.badge),
+        const SizedBox(height: AppSpacing.sm),
+        AppSkeletonBox(height: 290, borderRadius: AppRadii.card),
       ],
     );
   }

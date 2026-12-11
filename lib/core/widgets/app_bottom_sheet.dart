@@ -5,9 +5,10 @@ import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Displays a consistent FinRoute modal bottom sheet with drag handle, title
-/// bar, keyboard inset awareness, and safe-area padding.
+/// Displays an adaptive Light/Dark FinRoute modal bottom sheet with drag
+/// handle, title bar, keyboard inset awareness, and safe-area padding.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required String title,
@@ -18,18 +19,23 @@ Future<T?> showAppBottomSheet<T>({
   bool isDismissible = true,
   bool enableDrag = true,
 }) {
+  final outerPalette = context.palette;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
     useSafeArea: true,
-    backgroundColor: AppColors.surface,
+    barrierColor: outerPalette.isDark
+        ? const Color(0x99030510)
+        : const Color(0x6617153B),
+    backgroundColor: outerPalette.surface,
     shape: const RoundedRectangleBorder(borderRadius: AppRadii.bottomSheet),
     builder: (sheetContext) {
       return Builder(
         builder: (innerCtx) {
           innerCtx.watch<LocaleCubit>();
+          final p = innerCtx.palette;
           final viewInsets = MediaQuery.viewInsetsOf(innerCtx);
           final textTheme = Theme.of(innerCtx).textTheme;
           final resolvedTitle = titleBuilder != null
@@ -53,23 +59,23 @@ Future<T?> showAppBottomSheet<T>({
                   children: [
                     Center(
                       child: Container(
-                        width: 36,
-                        height: 4,
+                        width: 40,
+                        height: 4.5,
                         margin: const EdgeInsets.only(
-                          top: AppSpacing.sm + 2,
+                          top: AppSpacing.md - 2,
                           bottom: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.ruleStrong,
+                          color: p.ruleStrong,
                           borderRadius: AppRadii.badge,
                         ),
                       ),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
+                        AppSpacing.lg + 2,
                         AppSpacing.xs,
-                        AppSpacing.sm,
+                        AppSpacing.md,
                         AppSpacing.md,
                       ),
                       child: Row(
@@ -81,24 +87,46 @@ Future<T?> showAppBottomSheet<T>({
                               children: [
                                 Text(
                                   resolvedTitle,
-                                  style: textTheme.titleLarge,
+                                  style: textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 if (resolvedSubtitle != null &&
                                     resolvedSubtitle.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 3),
                                   Text(
                                     resolvedSubtitle,
-                                    style: textTheme.bodySmall,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: p.slate,
+                                    ),
                                   ),
                                 ],
                               ],
                             ),
                           ),
                           if (isDismissible)
-                            IconButton(
-                              onPressed: () => Navigator.of(innerCtx).pop(),
-                              icon: const Icon(Icons.close_rounded, size: 20),
-                              tooltip: innerCtx.l10n.actionClose,
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Material(
+                                color: p.surfaceSubtle,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: () => Navigator.of(innerCtx).pop(),
+                                  customBorder: const CircleBorder(),
+                                  child: Tooltip(
+                                    message: innerCtx.l10n.actionClose,
+                                    child: SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: Icon(
+                                        LucideIcons.x,
+                                        size: 17,
+                                        color: p.inkSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -106,7 +134,12 @@ Future<T?> showAppBottomSheet<T>({
                     const Divider(height: 1),
                     Flexible(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg + 2,
+                          AppSpacing.lg,
+                          AppSpacing.lg + 2,
+                          AppSpacing.xl,
+                        ),
                         child: builder(innerCtx),
                       ),
                     ),

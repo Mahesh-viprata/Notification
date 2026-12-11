@@ -1,58 +1,481 @@
 import 'package:flutter/material.dart';
 
-/// Refined fintech color tokens for FinRoute Collect ("Sunday route book").
-///
-/// Restraint principle: neutral Ink (`#0F172A`) carries typography and most
-/// financial figures; semantic colors (emerald/amber/red) signal state only,
-/// never decoration.
+/// Enterprise Obsidian & Platinum color tokens (Mercury / Revolut Business /
+/// Stripe Dashboard aesthetic) harmonized with FinRoute's Sapphire & Emerald
+/// brand identity across both Platinum Frost (Light) and Obsidian Executive (Dark).
 abstract final class AppColors {
-  // Neutrals
-  static const Color ink = Color(0xFF0F172A); // slate-900
-  static const Color inkSecondary = Color(0xFF334155); // slate-700
-  static const Color slate = Color(0xFF64748B); // slate-500
-  static const Color slateMuted = Color(0xFF94A3B8); // slate-400
+  // Light Platinum Neutrals
+  static const Color ink = Color(0xFF0B1120); // deep obsidian ink
+  static const Color inkSecondary = Color(0xFF334155); // crisp slate ink
+  static const Color slate = Color(0xFF64748B); // architectural steel
+  static const Color slateMuted = Color(0xFF94A3B8); // refined caption
 
-  static const Color paper = Color(0xFFF6F8FB); // soft cool paper canvas
-  static const Color surface = Color(0xFFFFFFFF); // crisp card surface
-  static const Color surfaceSubtle = Color(0xFFF1F5F9); // slate-100
-  static const Color rule = Color(0xFFE6ECF2); // refined 1px divider
-  static const Color ruleStrong = Color(0xFFCBD5E1); // input borders
+  static const Color porcelain = Color(0xFFF3F5F9); // platinum frost canvas
+  static const Color paper = porcelain;
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceSubtle = Color(0xFFE9EEF6);
+  static const Color surfaceInput = Color(0xFFF5F7FB);
+  static const Color rule = Color(0xFFE2E8F2);
+  static const Color ruleStrong = Color(0xFFCBD5E1);
 
-  // Brand (actions & focus)
-  static const Color routeBlue = Color(0xFF2563EB); // blue-600
-  static const Color routeBlueDark = Color(0xFF1D4ED8); // blue-700
-  static const Color routeBlueSoft = Color(0xFFEFF6FF); // blue-50
-  static const Color routeBlueBorder = Color(0xFFBFDBFE); // blue-200
+  // Signature Enterprise Sapphire & Ocean Sky
+  static const Color royalIndigo = Color(0xFF1D4ED8);
+  static const Color royalIndigoDark = Color(0xFF1E3A8A);
+  static const Color royalIndigoSoft = Color(0xFFEFF6FF);
+  static const Color royalIndigoBorder = Color(0xFFBFDBFE);
 
-  static const Color cycleIndigo = Color(0xFF4F46E5); // indigo-600
-  static const Color cycleIndigoDark = Color(0xFF4338CA); // indigo-700
-  static const Color cycleIndigoSoft = Color(0xFFEEF2FF); // indigo-50
-  static const Color cycleIndigoBorder = Color(0xFFC7D2FE); // indigo-200
+  static const Color auroraViolet = Color(0xFF0284C7);
+  static const Color auroraCyan = Color(0xFF38BDF8);
+  static const Color auroraMagenta = Color(0xFF3B82F6);
 
-  // Semantic: Paid / Synced
-  static const Color paid = Color(0xFF059669); // emerald-600
-  static const Color paidDark = Color(0xFF065F46); // emerald-800
-  static const Color paidSoft = Color(0xFFECFDF5); // emerald-50
-  static const Color paidBorder = Color(0xFFA7F3D0); // emerald-200
+  // Semantic Brand Aliases mapped to Enterprise Sapphire
+  static const Color heritageEmerald = royalIndigo;
+  static const Color emeraldDeep = royalIndigoDark;
+  static const Color emeraldSoft = royalIndigoSoft;
+  static const Color emeraldBorder = royalIndigoBorder;
 
-  // Semantic: Waiting / Pending / Active
-  static const Color waiting = Color(0xFFD97706); // amber-600
-  static const Color waitingDark = Color(0xFF92400E); // amber-800
-  static const Color waitingSoft = Color(0xFFFFFBEB); // amber-50
-  static const Color waitingBorder = Color(0xFFFDE68A); // amber-200
+  static const Color routeBlue = royalIndigo;
+  static const Color routeBlueDark = royalIndigoDark;
+  static const Color routeBlueSoft = royalIndigoSoft;
+  static const Color routeBlueBorder = royalIndigoBorder;
 
-  // Semantic: Balance due / Overdue / Error
-  static const Color danger = Color(0xFFDC2626); // red-600
-  static const Color dangerDark = Color(0xFF991B1B); // red-800
-  static const Color dangerSoft = Color(0xFFFEF2F2); // red-50
-  static const Color dangerBorder = Color(0xFFFECACA); // red-200
+  // Sovereign Champagne / Amber Accent
+  static const Color champagne = Color(0xFFD97706);
+  static const Color champagneDark = Color(0xFFB45309);
+  static const Color champagneLight = Color(0xFFFBBF24);
+  static const Color champagneSoft = Color(0xFFFFFBEB);
+  static const Color champagneBorder = Color(0xFFFDE68A);
 
-  // Subtle card elevation shadow
+  // Signature Obsidian Black & Brushed Champagne Gold Vault Tokens (Amex Black / CRED Luxury)
+  static const Color vaultDark = Color(0xFF0E1015);
+  static const Color vaultMid = Color(0xFF1A1E26);
+  static const Color vaultSurface = Color(0x14FFFFFF);
+  static const Color vaultBorder = Color(0x36E8CA86);
+  static const Color vaultTopSheen = Color(0x88F6E2B3);
+  static const Color vaultMuted = Color(0xFFC2C8D4);
+  static const Color vaultEmerald = Color(0xFF4ADE80);
+  static const Color vaultSky = Color(0xFFEED296);
+
+  // Brushed 18K Champagne Gold Foil Tokens
+  static const Color goldHighlight = Color(0xFFF6E2B3);
+  static const Color goldMid = Color(0xFFD6AE60);
+  static const Color goldDeep = Color(0xFF966F2C);
+
+  static const LinearGradient vaultGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.46, 1.0],
+    colors: [Color(0xFF14161D), Color(0xFF1E222C), Color(0xFF0D0F14)],
+  );
+
+  /// Flagship Obsidian Carbon card face with warm dark bronze-graphite depth.
+  static const LinearGradient profileCardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.44, 0.78, 1.0],
+    colors: [
+      Color(0xFF15171F),
+      Color(0xFF21242E),
+      Color(0xFF17181E),
+      Color(0xFF0E1015),
+    ],
+  );
+
+  /// Beveled brushed champagne-gold metallic border frame gradient.
+  static const LinearGradient goldRimGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.28, 0.62, 1.0],
+    colors: [
+      Color(0xFFF6E2B3),
+      Color(0xFFC89B4B),
+      Color(0xFF524021),
+      Color(0xFFE5C47E),
+    ],
+  );
+
+  /// Luminous champagne-gold bar & crest accent gradient.
+  static const LinearGradient goldBarGradient = LinearGradient(
+    colors: [Color(0xFFC59643), Color(0xFFF6E2B3)],
+  );
+
+  static const LinearGradient primaryActionGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+  );
+
+  // Money In / Paid / Synced (Treasury Emerald)
+  static const Color paid = Color(0xFF059669);
+  static const Color paidBright = Color(0xFF10B981);
+  static const Color paidDark = Color(0xFF047857);
+  static const Color paidSoft = Color(0xFFECFDF5);
+  static const Color paidBorder = Color(0xFFA7F3D0);
+
+  // Active / Pending Sync / Renewal (Sovereign Amber)
+  static const Color waiting = Color(0xFFD97706);
+  static const Color waitingDark = Color(0xFFB45309);
+  static const Color waitingSoft = Color(0xFFFFFBEB);
+  static const Color waitingBorder = Color(0xFFFDE68A);
+
+  // Due / Error / Destructive (Institutional Crimson)
+  static const Color danger = Color(0xFFE11D48);
+  static const Color dangerDark = Color(0xFFBE123C);
+  static const Color dangerSoft = Color(0xFFFFF1F2);
+  static const Color dangerBorder = Color(0xFFFECDD3);
+
+  // Village / Secondary Steel-Cyan Tint
+  static const Color cycleIndigo = Color(0xFF0369A1);
+  static const Color cycleIndigoDark = Color(0xFF0C4A6E);
+  static const Color cycleIndigoSoft = Color(0xFFF0F9FF);
+  static const Color cycleIndigoBorder = Color(0xFFBAE6FD);
+
+  // Crisp Architectural Shadows
   static const List<BoxShadow> cardShadow = [
     BoxShadow(
-      color: Color(0x0A0F172A),
+      color: Color(0x0A0B1120),
+      blurRadius: 16,
+      offset: Offset(0, 4),
+    ),
+    BoxShadow(
+      color: Color(0x050B1120),
+      blurRadius: 2,
+      offset: Offset(0, 1),
+    ),
+  ];
+
+  static const List<BoxShadow> heroShadow = [
+    BoxShadow(
+      color: Color(0x36081022),
+      blurRadius: 28,
+      offset: Offset(0, 12),
+    ),
+    BoxShadow(
+      color: Color(0x140F172A),
+      blurRadius: 6,
+      offset: Offset(0, 2),
+    ),
+  ];
+
+  static const List<BoxShadow> pillShadow = [
+    BoxShadow(
+      color: Color(0x120B1120),
       blurRadius: 8,
       offset: Offset(0, 2),
     ),
   ];
+
+  static const List<BoxShadow> primaryButtonShadow = [
+    BoxShadow(
+      color: Color(0x331D4ED8),
+      blurRadius: 14,
+      offset: Offset(0, 5),
+    ),
+  ];
+
+  static const List<BoxShadow> navShadow = [
+    BoxShadow(
+      color: Color(0x160B1120),
+      blurRadius: 20,
+      offset: Offset(0, -4),
+    ),
+  ];
+}
+
+/// Adaptive Platinum Frost (Light) / Obsidian Executive (Dark) palette resolved
+/// via `context.palette`.
+@immutable
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.isDark,
+    required this.canvas,
+    required this.surface,
+    required this.surfaceSubtle,
+    required this.surfaceInput,
+    required this.rule,
+    required this.ruleStrong,
+    required this.ink,
+    required this.inkSecondary,
+    required this.slate,
+    required this.slateMuted,
+    required this.accent,
+    required this.accentDark,
+    required this.accentSoft,
+    required this.accentBorder,
+    required this.violet,
+    required this.paid,
+    required this.paidDark,
+    required this.paidSoft,
+    required this.paidBorder,
+    required this.paidRowTint,
+    required this.waiting,
+    required this.waitingDark,
+    required this.waitingSoft,
+    required this.waitingBorder,
+    required this.danger,
+    required this.dangerDark,
+    required this.dangerSoft,
+    required this.dangerBorder,
+    required this.villageTint,
+    required this.villageText,
+    required this.dockBackground,
+    required this.dockBorder,
+    required this.shimmerBase,
+    required this.shimmerHighlight,
+    required this.cardShadow,
+  });
+
+  final bool isDark;
+  final Color canvas;
+  final Color surface;
+  final Color surfaceSubtle;
+  final Color surfaceInput;
+  final Color rule;
+  final Color ruleStrong;
+  final Color ink;
+  final Color inkSecondary;
+  final Color slate;
+  final Color slateMuted;
+  final Color accent;
+  final Color accentDark;
+  final Color accentSoft;
+  final Color accentBorder;
+  final Color violet;
+  final Color paid;
+  final Color paidDark;
+  final Color paidSoft;
+  final Color paidBorder;
+  final Color paidRowTint;
+  final Color waiting;
+  final Color waitingDark;
+  final Color waitingSoft;
+  final Color waitingBorder;
+  final Color danger;
+  final Color dangerDark;
+  final Color dangerSoft;
+  final Color dangerBorder;
+  final Color villageTint;
+  final Color villageText;
+  final Color dockBackground;
+  final Color dockBorder;
+  final Color shimmerBase;
+  final Color shimmerHighlight;
+  final List<BoxShadow> cardShadow;
+
+  static const AppPalette light = AppPalette(
+    isDark: false,
+    canvas: Color(0xFFF3F5F9),
+    surface: Color(0xFFFFFFFF),
+    surfaceSubtle: Color(0xFFE9EEF6),
+    surfaceInput: Color(0xFFF5F7FB),
+    rule: Color(0xFFE2E8F2),
+    ruleStrong: Color(0xFFCBD5E1),
+    ink: Color(0xFF0B1120),
+    inkSecondary: Color(0xFF334155),
+    slate: Color(0xFF64748B),
+    slateMuted: Color(0xFF94A3B8),
+    accent: Color(0xFF1D4ED8),
+    accentDark: Color(0xFF1E3A8A),
+    accentSoft: Color(0xFFEFF6FF),
+    accentBorder: Color(0xFFBFDBFE),
+    violet: Color(0xFF0284C7),
+    paid: Color(0xFF059669),
+    paidDark: Color(0xFF047857),
+    paidSoft: Color(0xFFECFDF5),
+    paidBorder: Color(0xFFA7F3D0),
+    paidRowTint: Color(0xFFF3FDF8),
+    waiting: Color(0xFFD97706),
+    waitingDark: Color(0xFFB45309),
+    waitingSoft: Color(0xFFFFFBEB),
+    waitingBorder: Color(0xFFFDE68A),
+    danger: Color(0xFFE11D48),
+    dangerDark: Color(0xFFBE123C),
+    dangerSoft: Color(0xFFFFF1F2),
+    dangerBorder: Color(0xFFFECDD3),
+    villageTint: Color(0xFFF0F9FF),
+    villageText: Color(0xFF0369A1),
+    dockBackground: Color(0xF0FFFFFF),
+    dockBorder: Color(0xFFD8E1EE),
+    shimmerBase: Color(0xFFE6ECF5),
+    shimmerHighlight: Color(0xFFF8FAFC),
+    cardShadow: AppColors.cardShadow,
+  );
+
+  static const AppPalette dark = AppPalette(
+    isDark: true,
+    canvas: Color(0xFF070A12),
+    surface: Color(0xFF0F1523),
+    surfaceSubtle: Color(0xFF161F33),
+    surfaceInput: Color(0xFF0B101C),
+    rule: Color(0xFF1E293E),
+    ruleStrong: Color(0xFF2D3C59),
+    ink: Color(0xFFF8FAFC),
+    inkSecondary: Color(0xFFCBD5E1),
+    slate: Color(0xFF94A3B8),
+    slateMuted: Color(0xFF64748B),
+    accent: Color(0xFF3B82F6),
+    accentDark: Color(0xFF93C5FD),
+    accentSoft: Color(0xFF132240),
+    accentBorder: Color(0xFF24437E),
+    violet: Color(0xFF38BDF8),
+    paid: Color(0xFF10B981),
+    paidDark: Color(0xFF6EE7B7),
+    paidSoft: Color(0xFF09271F),
+    paidBorder: Color(0xFF145340),
+    paidRowTint: Color(0xFF0A1D1B),
+    waiting: Color(0xFFF59E0B),
+    waitingDark: Color(0xFFFCD34D),
+    waitingSoft: Color(0xFF281E0B),
+    waitingBorder: Color(0xFF574014),
+    danger: Color(0xFFFB7185),
+    dangerDark: Color(0xFFFDA4AF),
+    dangerSoft: Color(0xFF2B121D),
+    dangerBorder: Color(0xFF6B2038),
+    villageTint: Color(0xFF0E2133),
+    villageText: Color(0xFF7DD3FC),
+    dockBackground: Color(0xEB0B101C),
+    dockBorder: Color(0x28FFFFFF),
+    shimmerBase: Color(0xFF161F33),
+    shimmerHighlight: Color(0xFF24314F),
+    cardShadow: [
+      BoxShadow(
+        color: Color(0x4A000000),
+        blurRadius: 20,
+        offset: Offset(0, 8),
+      ),
+    ],
+  );
+
+  @override
+  AppPalette copyWith({
+    bool? isDark,
+    Color? canvas,
+    Color? surface,
+    Color? surfaceSubtle,
+    Color? surfaceInput,
+    Color? rule,
+    Color? ruleStrong,
+    Color? ink,
+    Color? inkSecondary,
+    Color? slate,
+    Color? slateMuted,
+    Color? accent,
+    Color? accentDark,
+    Color? accentSoft,
+    Color? accentBorder,
+    Color? violet,
+    Color? paid,
+    Color? paidDark,
+    Color? paidSoft,
+    Color? paidBorder,
+    Color? paidRowTint,
+    Color? waiting,
+    Color? waitingDark,
+    Color? waitingSoft,
+    Color? waitingBorder,
+    Color? danger,
+    Color? dangerDark,
+    Color? dangerSoft,
+    Color? dangerBorder,
+    Color? villageTint,
+    Color? villageText,
+    Color? dockBackground,
+    Color? dockBorder,
+    Color? shimmerBase,
+    Color? shimmerHighlight,
+    List<BoxShadow>? cardShadow,
+  }) {
+    return AppPalette(
+      isDark: isDark ?? this.isDark,
+      canvas: canvas ?? this.canvas,
+      surface: surface ?? this.surface,
+      surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+      surfaceInput: surfaceInput ?? this.surfaceInput,
+      rule: rule ?? this.rule,
+      ruleStrong: ruleStrong ?? this.ruleStrong,
+      ink: ink ?? this.ink,
+      inkSecondary: inkSecondary ?? this.inkSecondary,
+      slate: slate ?? this.slate,
+      slateMuted: slateMuted ?? this.slateMuted,
+      accent: accent ?? this.accent,
+      accentDark: accentDark ?? this.accentDark,
+      accentSoft: accentSoft ?? this.accentSoft,
+      accentBorder: accentBorder ?? this.accentBorder,
+      violet: violet ?? this.violet,
+      paid: paid ?? this.paid,
+      paidDark: paidDark ?? this.paidDark,
+      paidSoft: paidSoft ?? this.paidSoft,
+      paidBorder: paidBorder ?? this.paidBorder,
+      paidRowTint: paidRowTint ?? this.paidRowTint,
+      waiting: waiting ?? this.waiting,
+      waitingDark: waitingDark ?? this.waitingDark,
+      waitingSoft: waitingSoft ?? this.waitingSoft,
+      waitingBorder: waitingBorder ?? this.waitingBorder,
+      danger: danger ?? this.danger,
+      dangerDark: dangerDark ?? this.dangerDark,
+      dangerSoft: dangerSoft ?? this.dangerSoft,
+      dangerBorder: dangerBorder ?? this.dangerBorder,
+      villageTint: villageTint ?? this.villageTint,
+      villageText: villageText ?? this.villageText,
+      dockBackground: dockBackground ?? this.dockBackground,
+      dockBorder: dockBorder ?? this.dockBorder,
+      shimmerBase: shimmerBase ?? this.shimmerBase,
+      shimmerHighlight: shimmerHighlight ?? this.shimmerHighlight,
+      cardShadow: cardShadow ?? this.cardShadow,
+    );
+  }
+
+  @override
+  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
+    if (other is! AppPalette) return this;
+    return AppPalette(
+      isDark: t < 0.5 ? isDark : other.isDark,
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceSubtle: Color.lerp(surfaceSubtle, other.surfaceSubtle, t)!,
+      surfaceInput: Color.lerp(surfaceInput, other.surfaceInput, t)!,
+      rule: Color.lerp(rule, other.rule, t)!,
+      ruleStrong: Color.lerp(ruleStrong, other.ruleStrong, t)!,
+      ink: Color.lerp(ink, other.ink, t)!,
+      inkSecondary: Color.lerp(inkSecondary, other.inkSecondary, t)!,
+      slate: Color.lerp(slate, other.slate, t)!,
+      slateMuted: Color.lerp(slateMuted, other.slateMuted, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      accentDark: Color.lerp(accentDark, other.accentDark, t)!,
+      accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
+      accentBorder: Color.lerp(accentBorder, other.accentBorder, t)!,
+      violet: Color.lerp(violet, other.violet, t)!,
+      paid: Color.lerp(paid, other.paid, t)!,
+      paidDark: Color.lerp(paidDark, other.paidDark, t)!,
+      paidSoft: Color.lerp(paidSoft, other.paidSoft, t)!,
+      paidBorder: Color.lerp(paidBorder, other.paidBorder, t)!,
+      paidRowTint: Color.lerp(paidRowTint, other.paidRowTint, t)!,
+      waiting: Color.lerp(waiting, other.waiting, t)!,
+      waitingDark: Color.lerp(waitingDark, other.waitingDark, t)!,
+      waitingSoft: Color.lerp(waitingSoft, other.waitingSoft, t)!,
+      waitingBorder: Color.lerp(waitingBorder, other.waitingBorder, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      dangerDark: Color.lerp(dangerDark, other.dangerDark, t)!,
+      dangerSoft: Color.lerp(dangerSoft, other.dangerSoft, t)!,
+      dangerBorder: Color.lerp(dangerBorder, other.dangerBorder, t)!,
+      villageTint: Color.lerp(villageTint, other.villageTint, t)!,
+      villageText: Color.lerp(villageText, other.villageText, t)!,
+      dockBackground: Color.lerp(dockBackground, other.dockBackground, t)!,
+      dockBorder: Color.lerp(dockBorder, other.dockBorder, t)!,
+      shimmerBase: Color.lerp(shimmerBase, other.shimmerBase, t)!,
+      shimmerHighlight: Color.lerp(
+        shimmerHighlight,
+        other.shimmerHighlight,
+        t,
+      )!,
+      cardShadow: t < 0.5 ? cardShadow : other.cardShadow,
+    );
+  }
+}
+
+extension AppPaletteContext on BuildContext {
+  AppPalette get palette =>
+      Theme.of(this).extension<AppPalette>() ?? AppPalette.light;
+
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
 }

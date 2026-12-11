@@ -14,6 +14,7 @@ import 'package:finroute_collect/features/auth/presentation/bloc/auth_bloc.dart'
 import 'package:finroute_collect/features/auth/presentation/bloc/auth_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Voluntary or forced password change sheet implementing FinRoute's exact
 /// `password.js` strength and validation rules.
@@ -169,7 +170,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
           FinRouteTextField(
             label: isTelugu ? 'ప్రస్తుత పాస్‌వర్డ్' : 'Current password',
             controller: _currentCtrl,
-            prefixIconData: Icons.lock_outline_rounded,
+            prefixIconData: LucideIcons.lock,
             obscureText: !_showPasswords,
             enabled: !_submitting,
             textInputAction: TextInputAction.next,
@@ -179,7 +180,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
           FinRouteTextField(
             label: isTelugu ? 'కొత్త పాస్‌వర్డ్' : 'New password',
             controller: _newCtrl,
-            prefixIconData: Icons.key_outlined,
+            prefixIconData: LucideIcons.keyRound,
             obscureText: !_showPasswords,
             enabled: !_submitting,
             textInputAction: TextInputAction.next,
@@ -220,7 +221,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
                 ? 'కొత్త పాస్‌వర్డ్ మళ్ళీ నమోదు చేయండి'
                 : 'Type the new password again',
             controller: _confirmCtrl,
-            prefixIconData: Icons.verified_user_outlined,
+            prefixIconData: LucideIcons.shieldCheck,
             obscureText: !_showPasswords,
             enabled: !_submitting,
             textInputAction: TextInputAction.done,
@@ -270,7 +271,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
             label: isTelugu
                 ? 'కొత్త పాస్‌వర్డ్ సేవ్ చేయండి'
                 : 'Save new password',
-            icon: Icons.check_rounded,
+            icon: LucideIcons.check,
             isLoading: _submitting,
             expand: true,
             onPressed: _canSubmit ? () => unawaited(_submit()) : null,

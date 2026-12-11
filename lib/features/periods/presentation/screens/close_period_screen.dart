@@ -16,6 +16,7 @@ import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_state.
 import 'package:finroute_collect/features/periods/data/period_close_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 /// Multi-step safe wizard for closing a 4-month period:
@@ -119,7 +120,7 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
 
               if (!state.snapshot.periodsSupported) {
                 return AppEmptyState(
-                  icon: Icons.event_busy_outlined,
+                  icon: LucideIcons.calendarRange,
                   title: isTelugu
                       ? 'కాలాల అప్‌డేట్ అవసరం'
                       : 'Periods update required',
@@ -132,7 +133,7 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
               final openWeeks = state.openWeeks;
               if (openWeeks.isEmpty) {
                 return AppEmptyState(
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   title: isTelugu
                       ? 'మూసివేయడానికి వారాలు లేవు'
                       : 'No open weeks to close',
@@ -196,7 +197,7 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                             label: isTelugu
                                 ? 'ఇప్పుడే సింక్ చేయండి'
                                 : 'Sync now & continue',
-                            icon: Icons.sync_rounded,
+                            icon: LucideIcons.refreshCw,
                             compact: true,
                             isLoading: sync.isSending,
                             onPressed: () =>
@@ -210,7 +211,6 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
 
                   // Period end week selector
                   FinRouteCard(
-                    elevated: false,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -226,7 +226,7 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                           isExpanded: true,
                           decoration: InputDecoration(
                             filled: true,
-                            fillColor: AppColors.paper,
+                            fillColor: AppColors.surfaceInput,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 12,
@@ -255,12 +255,82 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Reconciled Totals Summary Card
-                  FinRouteCard(
-                    elevated: false,
-                    padding: EdgeInsets.zero,
+                  // Reconciled Totals Summary Card (Royal Aurora Hero + Adaptive Grid)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: context.palette.surface,
+                      borderRadius: AppRadii.hero,
+                      border: Border.all(color: context.palette.rule),
+                      boxShadow: context.palette.cardShadow,
+                    ),
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: const BoxDecoration(
+                            gradient: AppColors.vaultGradient,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.cashNetClosing,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: AppColors.vaultMuted,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        CurrencyFormatter.formatInr(
+                                          report.closingCash,
+                                        ),
+                                        style: AppTypography.amount(
+                                          context,
+                                          fontSize: 22,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    l10n.kpiTotalCollections,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(color: AppColors.vaultMuted),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    CurrencyFormatter.formatInr(
+                                      report.totalCollections,
+                                    ),
+                                    style: AppTypography.amount(
+                                      context,
+                                      color: AppColors.vaultEmerald,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                         IntrinsicHeight(
                           child: Row(
                             children: [
@@ -277,35 +347,10 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                               const VerticalDivider(width: 1),
                               Expanded(
                                 child: _CloseStatCell(
-                                  label: l10n.kpiTotalCollections,
-                                  value: CurrencyFormatter.formatInr(
-                                    report.totalCollections,
-                                  ),
-                                  color: AppColors.paidDark,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Divider(height: 1),
-                        IntrinsicHeight(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _CloseStatCell(
                                   label: isTelugu
                                       ? 'ఖర్చులు + లోన్లు + జీతాలు'
                                       : 'Expenses + loans + salaries',
                                   value: CurrencyFormatter.formatInr(outflows),
-                                ),
-                              ),
-                              const VerticalDivider(width: 1),
-                              Expanded(
-                                child: _CloseStatCell(
-                                  label: l10n.cashNetClosing,
-                                  value: CurrencyFormatter.formatInr(
-                                    report.closingCash,
-                                  ),
                                 ),
                               ),
                             ],
@@ -344,7 +389,6 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                   // Expandable customer preview
                   FinRouteCard(
                     padding: EdgeInsets.zero,
-                    elevated: false,
                     child: ExpansionTile(
                       shape: const Border(),
                       title: Text(
@@ -481,7 +525,7 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                     label: isTelugu
                         ? 'కాలం ${report.periodNo} మూసివేయండి'
                         : 'Close Period ${report.periodNo}',
-                    icon: Icons.lock_outline_rounded,
+                    icon: LucideIcons.lock,
                     expand: true,
                     isLoading: _closing,
                     onPressed: (blockedByOutbox || !_checkedFigures || _closing)
@@ -508,8 +552,8 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Icon(
-            Icons.check_circle_rounded,
-            size: 56,
+            LucideIcons.circleCheck,
+            size: 52,
             color: AppColors.paid,
           ),
           const SizedBox(height: 16),
@@ -529,7 +573,7 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
           const SizedBox(height: 24),
           FinRouteButton(
             label: isTelugu ? 'PDF రిపోర్ట్ షేర్ చేయండి' : 'Share PDF report',
-            icon: Icons.picture_as_pdf_outlined,
+            icon: LucideIcons.fileText,
             expand: true,
             onPressed: () => unawaited(
               Printing.sharePdf(
@@ -580,7 +624,7 @@ class _CloseStatCell extends StatelessWidget {
             value,
             style: AppTypography.amount(
               context,
-              color: color ?? AppColors.ink,
+              color: color ?? context.palette.ink,
             ),
           ),
         ],

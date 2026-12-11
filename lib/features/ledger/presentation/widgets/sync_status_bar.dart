@@ -10,6 +10,7 @@ import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Compact actionable sync banner displayed below the AppBar only when changes
 /// are waiting, sending, failed, or auth-blocked.
@@ -62,11 +63,12 @@ class _SyncStatusBarState extends State<SyncStatusBar> {
 
   Widget _buildBanner(BuildContext context, SyncStatusSnapshot sync) {
     final l10n = context.l10n;
+    final p = context.palette;
     final isDanger = sync.failedCount > 0 || sync.authBlocked;
-    final bg = isDanger ? AppColors.dangerSoft : AppColors.waitingSoft;
-    final border = isDanger ? AppColors.dangerBorder : AppColors.waitingBorder;
-    final fg = isDanger ? AppColors.dangerDark : AppColors.waitingDark;
-    final iconColor = isDanger ? AppColors.danger : AppColors.waiting;
+    final bg = isDanger ? p.dangerSoft : p.waitingSoft;
+    final border = isDanger ? p.dangerBorder : p.waitingBorder;
+    final fg = isDanger ? p.dangerDark : p.waitingDark;
+    final iconColor = isDanger ? p.danger : p.waiting;
 
     final String message;
     if (sync.authBlocked) {
@@ -105,10 +107,8 @@ class _SyncStatusBarState extends State<SyncStatusBar> {
             )
           else
             Icon(
-              isDanger
-                  ? Icons.error_outline_rounded
-                  : Icons.cloud_upload_outlined,
-              size: 17,
+              isDanger ? LucideIcons.circleAlert : LucideIcons.cloudUpload,
+              size: 16,
               color: iconColor,
             ),
           const SizedBox(width: 10),
@@ -143,7 +143,7 @@ class _SyncStatusBarState extends State<SyncStatusBar> {
               onPressed: () => unawaited(context.read<SyncCubit>().retryNow()),
               style: TextButton.styleFrom(
                 foregroundColor: fg,
-                backgroundColor: AppColors.surface,
+                backgroundColor: p.surface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
@@ -165,7 +165,7 @@ class _SyncStatusBarState extends State<SyncStatusBar> {
           ],
           IconButton(
             onPressed: widget.onOpenDetails,
-            icon: Icon(Icons.chevron_right_rounded, color: fg, size: 20),
+            icon: Icon(LucideIcons.chevronRight, color: fg, size: 18),
             visualDensity: VisualDensity.compact,
             tooltip: l10n.syncDetails,
           ),
@@ -201,28 +201,32 @@ class UnsentChangesSheet extends StatelessWidget {
     return BlocBuilder<SyncCubit, SyncStatusSnapshot>(
       builder: (context, sync) {
         if (sync.entries.isEmpty) {
+          final p = context.palette;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.paidSoft,
+                  color: p.paidSoft,
                   borderRadius: AppRadii.card,
+                  border: Border.all(color: p.paidBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.cloud_done_rounded,
-                      color: AppColors.paid,
-                      size: 22,
+                    FinRouteIconBadge(
+                      icon: LucideIcons.cloudCheck,
+                      color: p.paid,
+                      backgroundColor: p.surface,
+                      iconSize: 19,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         l10n.syncAllSaved,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: AppColors.paidDark,
+                          color: p.paidDark,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -255,7 +259,7 @@ class UnsentChangesSheet extends StatelessWidget {
                 ),
                 FinRouteButton(
                   label: l10n.syncTryNow,
-                  icon: Icons.sync_rounded,
+                  icon: LucideIcons.refreshCw,
                   compact: true,
                   isLoading: sync.isSending,
                   onPressed: () =>
@@ -264,30 +268,21 @@ class UnsentChangesSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.paper,
-                borderRadius: AppRadii.card,
-                border: Border.all(color: AppColors.rule),
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < sync.entries.length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
-                    _OutboxEntryTile(
-                      item: sync.entries[i],
-                      timeLabel: timeFmt.format(
-                        DateTime.fromMillisecondsSinceEpoch(
-                          sync.entries[i].createdAtMs,
-                        ),
+            FinRouteGroupedCard(
+              children: [
+                for (var i = 0; i < sync.entries.length; i++)
+                  _OutboxEntryTile(
+                    item: sync.entries[i],
+                    timeLabel: timeFmt.format(
+                      DateTime.fromMillisecondsSinceEpoch(
+                        sync.entries[i].createdAtMs,
                       ),
-                      onDiscard: sync.entries[i].state == OutboxItemState.failed
-                          ? () => _confirmDiscard(context, sync.entries[i])
-                          : null,
                     ),
-                  ],
-                ],
-              ),
+                    onDiscard: sync.entries[i].state == OutboxItemState.failed
+                        ? () => _confirmDiscard(context, sync.entries[i])
+                        : null,
+                  ),
+              ],
             ),
           ],
         );
@@ -330,8 +325,8 @@ class _OutboxEntryTile extends StatelessWidget {
     final isTelugu = context.isTelugu;
     final dotColor = switch (item.state) {
       OutboxItemState.failed => AppColors.danger,
-      OutboxItemState.sending => AppColors.routeBlue,
-      OutboxItemState.pending => AppColors.waiting,
+      OutboxItemState.sending => AppColors.heritageEmerald,
+      OutboxItemState.pending => AppColors.champagne,
     };
     final stateLabel = switch (item.state) {
       OutboxItemState.failed => isTelugu ? 'విఫలమైంది' : 'Failed',
@@ -392,8 +387,8 @@ class _OutboxEntryTile extends StatelessWidget {
             IconButton(
               onPressed: onDiscard,
               icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 18,
+                LucideIcons.trash2,
+                size: 16,
                 color: AppColors.danger,
               ),
               tooltip: l10n.actionDelete,

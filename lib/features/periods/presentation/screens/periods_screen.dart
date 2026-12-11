@@ -18,6 +18,7 @@ import 'package:finroute_collect/features/periods/data/period_close_service.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Three-tab Periods management screen matching `PeriodsModal`:
@@ -149,41 +150,26 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
-                        borderRadius: AppRadii.button,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _SegmentButton(
-                              label: isTelugu
-                                  ? 'కాలాలు (${periods.length})'
-                                  : 'Periods (${periods.length})',
-                              selected: _tabIndex == 0,
-                              onTap: () => setState(() => _tabIndex = 0),
-                            ),
-                          ),
-                          Expanded(
-                            child: _SegmentButton(
-                              label: l10n.periodsCashBook,
-                              selected: _tabIndex == 1,
-                              onTap: () => setState(() => _tabIndex = 1),
-                            ),
-                          ),
-                          Expanded(
-                            child: _SegmentButton(
-                              label: l10n.periodsCorrections(
-                                adjustments.length,
-                              ),
-                              selected: _tabIndex == 2,
-                              onTap: () => setState(() => _tabIndex = 2),
-                            ),
-                          ),
-                        ],
-                      ),
+                    FinRouteSegmentedControl<int>(
+                      expand: true,
+                      selectedValue: _tabIndex,
+                      onChanged: (idx) => setState(() => _tabIndex = idx),
+                      options: [
+                        FinRouteSegmentOption<int>(
+                          value: 0,
+                          label: isTelugu
+                              ? 'కాలాలు (${periods.length})'
+                              : 'Periods (${periods.length})',
+                        ),
+                        FinRouteSegmentOption<int>(
+                          value: 1,
+                          label: l10n.periodsCashBook,
+                        ),
+                        FinRouteSegmentOption<int>(
+                          value: 2,
+                          label: l10n.periodsCorrections(adjustments.length),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -210,7 +196,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
 
     if (!state.snapshot.periodsSupported) {
       return AppEmptyState(
-        icon: Icons.event_note_outlined,
+        icon: LucideIcons.calendarRange,
         title: isTelugu
             ? 'కాలాల ఫీచర్ అందుబాటులో లేదు'
             : 'Periods update needed',
@@ -222,7 +208,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
 
     if (periods.isEmpty) {
       return AppEmptyState(
-        icon: Icons.calendar_view_month_outlined,
+        icon: LucideIcons.calendarRange,
         title: l10n.periodsNoPeriods,
         description: isTelugu
             ? '4 నెలల కాలం పూర్తయ్యాక మీరు దాన్ని మూసి PDF, CSV, JSON రిపోర్టులను భద్రపరచవచ్చు.'
@@ -347,7 +333,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
         Expanded(
           child: filteredPeriods.isEmpty
               ? AppEmptyState(
-                  icon: Icons.filter_alt_off_outlined,
+                  icon: LucideIcons.slidersHorizontal,
                   title: l10n.periodsNoRange,
                   description: isTelugu
                       ? 'వేరే నెలలను ఎంచుకోండి లేదా ఫిల్టర్ క్లియర్ చేయండి.'
@@ -365,7 +351,6 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                         (p.totals['closingCash'] as num?)?.toDouble() ?? 0;
 
                     return FinRouteCard(
-                      elevated: false,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -433,7 +418,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                               if (p.pdfPath != null && p.pdfPath!.isNotEmpty)
                                 FinRouteButton(
                                   label: l10n.periodsViewPdf,
-                                  icon: Icons.picture_as_pdf_outlined,
+                                  icon: LucideIcons.fileText,
                                   variant: FinRouteButtonVariant.secondary,
                                   compact: true,
                                   isLoading: _openingPath == p.pdfPath,
@@ -445,7 +430,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                                   p.sheetPath!.isNotEmpty)
                                 FinRouteButton(
                                   label: l10n.periodsSpreadsheet,
-                                  icon: Icons.table_view_outlined,
+                                  icon: LucideIcons.fileSpreadsheet,
                                   variant: FinRouteButtonVariant.secondary,
                                   compact: true,
                                   isLoading: _openingPath == p.sheetPath,
@@ -460,7 +445,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                               if (p.jsonPath != null && p.jsonPath!.isNotEmpty)
                                 FinRouteButton(
                                   label: l10n.periodsDataFile,
-                                  icon: Icons.data_object_rounded,
+                                  icon: LucideIcons.braces,
                                   variant: FinRouteButtonVariant.secondary,
                                   compact: true,
                                   isLoading: _openingPath == p.jsonPath,
@@ -492,7 +477,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
 
     if (fullRecon.computedWeeks.isEmpty) {
       return AppEmptyState(
-        icon: Icons.book_outlined,
+        icon: LucideIcons.bookOpen,
         title: l10n.periodsCashBook,
         description: l10n.quickCollectAddWeekFirst,
       );
@@ -547,10 +532,8 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
         if (visible.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-            child: FinRouteCard(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              elevated: false,
-              backgroundColor: AppColors.paper,
+            child: FinRouteVaultCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -563,30 +546,37 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                               ? '$_selectedYear మొత్తం (${visible.length} వారాలు)'
                               : 'Total $_selectedYear (${visible.length} weeks)'),
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.slate,
+                      color: AppColors.vaultMuted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
                         child: _MetricInline(
                           label: isTelugu ? 'వసూళ్లు' : 'Collections',
                           value: CurrencyFormatter.formatInr(sumCol),
-                          color: AppColors.paidDark,
+                          color: AppColors.vaultEmerald,
+                          onDark: true,
                         ),
                       ),
                       Expanded(
                         child: _MetricInline(
                           label: isTelugu ? 'ఖర్చులు + లోన్లు' : 'Outflows',
                           value: CurrencyFormatter.formatInr(sumOutflows),
+                          color: Colors.white,
+                          onDark: true,
                         ),
                       ),
                       Expanded(
                         child: _MetricInline(
                           label: isTelugu ? 'తుది నగదు' : 'Closing',
                           value: CurrencyFormatter.formatInr(closingNet),
+                          color: closingNet < 0
+                              ? const Color(0xFFFCA5A5)
+                              : Colors.white,
+                          onDark: true,
                         ),
                       ),
                     ],
@@ -596,88 +586,108 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
             ),
           ),
         Expanded(
-          child: ListView.separated(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-            itemCount: visible.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, idx) {
-              final w = visible[visible.length - 1 - idx];
-              final weekIdx = allWeeks.indexWhere((x) => x.id == w.weekId);
-              final isLocked =
-                  weekIdx >= 0 &&
-                  LedgerCalculator.isWeekInClosedPeriod(
-                    allWeeks[weekIdx],
-                    weekIdx,
-                    state.snapshot.periods,
-                  );
+            child: visible.isEmpty
+                ? const SizedBox.shrink()
+                : FinRouteGroupedCard(
+                    children: [
+                      for (var idx = 0; idx < visible.length; idx++)
+                        Builder(
+                          builder: (context) {
+                            final w = visible[visible.length - 1 - idx];
+                            final weekIdx = allWeeks.indexWhere(
+                              (x) => x.id == w.weekId,
+                            );
+                            final isLocked =
+                                weekIdx >= 0 &&
+                                LedgerCalculator.isWeekInClosedPeriod(
+                                  allWeeks[weekIdx],
+                                  weekIdx,
+                                  state.snapshot.periods,
+                                );
 
-              return FinRouteCard(
-                padding: const EdgeInsets.all(14),
-                elevated: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (isLocked) ...[
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 15,
-                            color: AppColors.slate,
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Expanded(
-                          child: Text(
-                            w.date.isNotEmpty
-                                ? '${w.label}  (${w.date})'
-                                : w.label,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
+                            return Padding(
+                              padding: const EdgeInsets.all(15),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      if (isLocked) ...[
+                                        const Icon(
+                                          LucideIcons.lock,
+                                          size: 13.5,
+                                          color: AppColors.slate,
+                                        ),
+                                        const SizedBox(width: 6),
+                                      ],
+                                      Expanded(
+                                        child: Text(
+                                          w.date.isNotEmpty
+                                              ? '${w.label}  (${w.date})'
+                                              : w.label,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleSmall,
+                                        ),
+                                      ),
+                                      Text(
+                                        CurrencyFormatter.formatInr(w.netCash),
+                                        style: AppTypography.amount(
+                                          context,
+                                          color: w.netCash < 0
+                                              ? context.palette.danger
+                                              : context.palette.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _MetricInline(
+                                          label: isTelugu
+                                              ? 'ప్రారంభం'
+                                              : 'Opening',
+                                          value: CurrencyFormatter.formatInr(
+                                            w.prevCash,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _MetricInline(
+                                          label: isTelugu
+                                              ? 'వసూళ్లు'
+                                              : 'Collections',
+                                          value: CurrencyFormatter.formatInr(
+                                            w.collections,
+                                          ),
+                                          color: context.palette.paidDark,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _MetricInline(
+                                          label: isTelugu
+                                              ? 'ఖర్చులు + లోన్లు'
+                                              : 'Outflows',
+                                          value: CurrencyFormatter.formatInr(
+                                            w.expenses +
+                                                w.amountGiven +
+                                                w.salaries,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                        Text(
-                          CurrencyFormatter.formatInr(w.netCash),
-                          style: AppTypography.amount(
-                            context,
-                            color: w.netCash < 0
-                                ? AppColors.danger
-                                : AppColors.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const Divider(height: 1),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MetricInline(
-                            label: isTelugu ? 'ప్రారంభం' : 'Opening',
-                            value: CurrencyFormatter.formatInr(w.prevCash),
-                          ),
-                        ),
-                        Expanded(
-                          child: _MetricInline(
-                            label: isTelugu ? 'వసూళ్లు' : 'Collections',
-                            value: CurrencyFormatter.formatInr(w.collections),
-                            color: AppColors.paidDark,
-                          ),
-                        ),
-                        Expanded(
-                          child: _MetricInline(
-                            label: isTelugu ? 'ఖర్చులు + లోన్లు' : 'Outflows',
-                            value: CurrencyFormatter.formatInr(
-                              w.expenses + w.amountGiven + w.salaries,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
           ),
         ),
       ],
@@ -702,7 +712,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
           child: FinRouteButton(
             label: isTelugu ? 'సవరణ జోడించండి' : 'Add a correction',
-            icon: Icons.add_rounded,
+            icon: LucideIcons.plus,
             expand: true,
             onPressed: state.openWeeks.isEmpty
                 ? null
@@ -712,7 +722,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
         Expanded(
           child: adjustments.isEmpty
               ? AppEmptyState(
-                  icon: Icons.tune_rounded,
+                  icon: LucideIcons.slidersHorizontal,
                   title: isTelugu ? 'సవరణలు ఇంకా లేవు' : 'No corrections yet',
                   description: isTelugu
                       ? 'మూసిన కాలంలోని మొత్తాన్ని దాన్ని తెరవకుండానే సవరణ ద్వారా సరిచేయవచ్చు.'
@@ -739,7 +749,6 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
 
                     return FinRouteCard(
                       padding: const EdgeInsets.all(14),
-                      elevated: false,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -786,7 +795,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                               child: FinRouteButton(
                                 label: l10n.actionDelete,
                                 variant: FinRouteButtonVariant.ghost,
-                                icon: Icons.delete_outline_rounded,
+                                icon: LucideIcons.trash2,
                                 compact: true,
                                 onPressed: () => unawaited(
                                   context.read<LedgerCubit>().deleteAdjustment(
@@ -1060,43 +1069,6 @@ class _AddCorrectionSheetState extends State<_AddCorrectionSheet> {
   }
 }
 
-class _SegmentButton extends StatelessWidget {
-  const _SegmentButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.surface : Colors.transparent,
-          borderRadius: AppRadii.input,
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: selected ? AppColors.ink : AppColors.slate,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _YearChip extends StatelessWidget {
   const _YearChip({
     required this.label,
@@ -1113,20 +1085,26 @@ class _YearChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadii.badge,
-      child: Container(
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 170),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.surface,
+          gradient: selected ? AppColors.primaryActionGradient : null,
+          color: selected ? null : context.palette.surface,
           borderRadius: AppRadii.badge,
           border: Border.all(
-            color: selected ? AppColors.ink : AppColors.rule,
+            color: selected ? Colors.transparent : context.palette.rule,
           ),
+          boxShadow: selected ? AppColors.pillShadow : null,
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: selected ? Colors.white : AppColors.inkSecondary,
+            color: selected ? Colors.white : context.palette.inkSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1140,11 +1118,13 @@ class _MetricInline extends StatelessWidget {
     required this.label,
     required this.value,
     this.color,
+    this.onDark = false,
   });
 
   final String label;
   final String value;
   final Color? color;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -1155,15 +1135,21 @@ class _MetricInline extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelSmall,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: onDark ? AppColors.vaultMuted : context.palette.slate,
+          ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: AppTypography.amount(
-            context,
-            fontSize: 13.5,
-            color: color ?? AppColors.ink,
+        const SizedBox(height: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: AppTypography.amount(
+              context,
+              fontSize: 14,
+              color: color ?? (onDark ? Colors.white : context.palette.ink),
+            ),
           ),
         ),
       ],

@@ -4,15 +4,11 @@ import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
+import 'package:finroute_collect/core/widgets/finroute_surface_kit.dart';
 import 'package:flutter/material.dart';
 
-/// Refined fintech KPI summary panel ("Sunday route book").
-///
-/// Uses disciplined typography and color restraint:
-/// - Balance Due leads with collection recovery progress bar.
-/// - Secondary figures stay in crisp Ink (`#0F172A`), with Emerald reserved
-///   for Total Collections and Red only for negative cash.
-/// - Telugu labels wrap cleanly without truncation.
+/// Flagship Enterprise Obsidian Metallic KPI summary panel fused above an
+/// adaptive 2×2 ruled financial matrix with integrated loan status badges.
 class RuledSummaryPanel extends StatelessWidget {
   const RuledSummaryPanel({
     required this.originalCapital,
@@ -20,6 +16,8 @@ class RuledSummaryPanel extends StatelessWidget {
     required this.totalCollections,
     required this.balanceDue,
     required this.netCashInHand,
+    this.activeCount,
+    this.paidOffCount,
     super.key,
   });
 
@@ -28,10 +26,13 @@ class RuledSummaryPanel extends StatelessWidget {
   final num totalCollections;
   final num balanceDue;
   final num netCashInHand;
+  final int? activeCount;
+  final int? paidOffCount;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     final negativeCash = netCashInHand < 0;
     final progress = totalPayable > 0
@@ -41,117 +42,198 @@ class RuledSummaryPanel extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.card,
-        border: Border.all(color: AppColors.rule),
-        boxShadow: AppColors.cardShadow,
+        color: p.surface,
+        borderRadius: AppRadii.hero,
+        border: Border.all(
+          color: p.isDark ? AppColors.goldMid.withValues(alpha: 0.42) : p.rule,
+        ),
+        boxShadow: AppColors.heroShadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.md + 2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.kpiBalanceDue,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: AppColors.slate,
+      child: ClipRRect(
+        borderRadius: AppRadii.hero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Brushed Obsidian Black & Champagne Gold Metallic Vault top
+            FinRouteVaultCard(
+              borderRadius: BorderRadius.zero,
+              showMetallicRim: false,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.kpiBalanceDue,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: AppColors.vaultMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      '$pct%',
-                      style: AppTypography.amount(
-                        context,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.paid,
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.goldMid.withValues(alpha: 0.16),
+                          borderRadius: AppRadii.badge,
+                          border: Border.all(
+                            color: AppColors.goldHighlight.withValues(
+                              alpha: 0.44,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          '$pct%',
+                          style: AppTypography.amount(
+                            context,
+                            fontSize: 11,
+                            color: AppColors.goldHighlight,
+                          ),
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedRupeeText(
+                      amount: balanceDue,
+                      fontSize: 28,
+                      color: balanceDue > 0
+                          ? Colors.white
+                          : AppColors.vaultEmerald,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  AnimatedProgressBar(
+                    value: progress,
+                    height: 5.5,
+                    gradient: AppColors.goldBarGradient,
+                    trackColor: Colors.white.withValues(alpha: 0.12),
+                  ),
+                  if (activeCount != null && paidOffCount != null) ...[
+                    const SizedBox(height: 9),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _VaultCountChip(
+                          dotColor: AppColors.goldHighlight,
+                          label: '$activeCount ${l10n.statusActive}',
+                        ),
+                        _VaultCountChip(
+                          dotColor: AppColors.vaultEmerald,
+                          label: '$paidOffCount ${l10n.statusPaidOff}',
+                        ),
+                      ],
                     ),
                   ],
-                ),
-                const SizedBox(height: 6),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    CurrencyFormatter.formatInr(balanceDue),
-                    style: AppTypography.amount(
-                      context,
-                      fontSize: 26,
-                      color: balanceDue > 0 ? AppColors.ink : AppColors.paid,
+                ],
+              ),
+            ),
+
+            // Precision 2x2 financial ledger matrix
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _MetricCell(
+                      label: l10n.kpiOriginalCapital,
+                      value: CurrencyFormatter.formatInr(originalCapital),
+                      valueColor: p.ink,
+                      dotColor: p.accent,
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                ClipRRect(
-                  borderRadius: AppRadii.badge,
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 5,
-                    backgroundColor: AppColors.surfaceSubtle,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.paid,
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: _MetricCell(
+                      label: l10n.kpiTotalPayable,
+                      value: CurrencyFormatter.formatInr(totalPayable),
+                      valueColor: p.ink,
+                      dotColor: p.violet,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _MetricCell(
+                      label: l10n.kpiTotalCollections,
+                      value: CurrencyFormatter.formatInr(totalCollections),
+                      valueColor: p.paid,
+                      dotColor: p.paid,
+                    ),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: _MetricCell(
+                      label: l10n.kpiNetCash,
+                      value: CurrencyFormatter.formatInr(netCashInHand),
+                      valueColor: negativeCash ? p.danger : p.ink,
+                      dotColor: negativeCash ? p.danger : p.waiting,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VaultCountChip extends StatelessWidget {
+  const _VaultCountChip({
+    required this.dotColor,
+    required this.label,
+  });
+
+  final Color dotColor;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.vaultSurface,
+        borderRadius: AppRadii.badge,
+        border: Border.all(color: AppColors.vaultBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 5.5,
+            height: 5.5,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
             ),
           ),
-          const Divider(height: 1),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _MetricCell(
-                    label: l10n.kpiOriginalCapital,
-                    value: CurrencyFormatter.formatInr(originalCapital),
-                    valueColor: AppColors.ink,
-                  ),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: _MetricCell(
-                    label: l10n.kpiTotalPayable,
-                    value: CurrencyFormatter.formatInr(totalPayable),
-                    valueColor: AppColors.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _MetricCell(
-                    label: l10n.kpiTotalCollections,
-                    value: CurrencyFormatter.formatInr(totalCollections),
-                    valueColor: AppColors.paid,
-                  ),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: _MetricCell(
-                    label: l10n.kpiNetCash,
-                    value: CurrencyFormatter.formatInr(netCashInHand),
-                    valueColor: negativeCash ? AppColors.danger : AppColors.ink,
-                  ),
-                ),
-              ],
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10.5,
+              color: Colors.white.withValues(alpha: 0.88),
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -165,34 +247,53 @@ class _MetricCell extends StatelessWidget {
     required this.label,
     required this.value,
     required this.valueColor,
+    required this.dotColor,
   });
 
   final String label;
   final String value;
   final Color valueColor;
+  final Color dotColor;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
+        horizontal: AppSpacing.md + 2,
+        vertical: 11,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              fontSize: 11.5,
-              color: AppColors.slate,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: p.slate,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,

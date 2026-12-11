@@ -18,6 +18,7 @@ import 'package:finroute_collect/features/periods/presentation/screens/periods_s
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../helpers/test_app_harness.dart';
 
@@ -251,15 +252,15 @@ void main() {
             .toList();
         expect(crossedTexts, isNotEmpty);
 
-        // Collapse village 002 (first keyboard_arrow_down_rounded) -> hides Lakshmi Devi while Ravi Kumar stays
-        await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+        // Collapse village 002 (first chevronDown) -> hides Lakshmi Devi while Ravi Kumar stays
+        await tester.tap(find.byIcon(LucideIcons.chevronDown).first);
         await tester.pumpAndSettle();
         expect(find.text('Lakshmi Devi'), findsNothing);
         expect(find.text('Ravi Kumar'), findsOneWidget);
 
         // Expand village 002 back
         await tester.tap(
-          find.byIcon(Icons.keyboard_arrow_right_rounded).first,
+          find.byIcon(LucideIcons.chevronRight).first,
         );
         await tester.pumpAndSettle();
         expect(find.text('Lakshmi Devi'), findsOneWidget);

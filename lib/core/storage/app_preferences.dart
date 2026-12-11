@@ -11,6 +11,7 @@ class AppPreferences {
   final SharedPreferences _prefs;
 
   static const String _keyLanguage = 'finroute_preferred_language';
+  static const String _keyThemeMode = 'finroute_theme_mode';
   static const String _keyTermsAccepted = 'finroute_terms_accepted';
   static const String _keyLenderProfilePrefix = 'finroute_lender_profile_';
   static const String _keyPeriodSnoozePrefix = 'finroute_period_snooze_';
@@ -25,6 +26,16 @@ class AppPreferences {
   Future<void> setLanguageCode(String code) async {
     if (code != 'en' && code != 'te') return;
     await _prefs.setString(_keyLanguage, code);
+  }
+
+  String get themeModeCode {
+    final saved = _prefs.getString(_keyThemeMode);
+    return saved == 'dark' ? 'dark' : 'light';
+  }
+
+  Future<void> setThemeModeCode(String code) async {
+    if (code != 'light' && code != 'dark') return;
+    await _prefs.setString(_keyThemeMode, code);
   }
 
   bool get termsAccepted => _prefs.getBool(_keyTermsAccepted) ?? false;

@@ -14,6 +14,7 @@ import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal bottom sheet to add a new customer or edit an existing customer.
 class AddEditCustomerSheet extends StatefulWidget {
@@ -213,7 +214,7 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
             label: l10n.tableCustomerName,
             controller: _nameCtrl,
             requiredField: true,
-            prefixIconData: Icons.person_outline_rounded,
+            prefixIconData: LucideIcons.user,
             hintText: isTelugu
                 ? 'కస్టమర్ పేరు నమోదు చేయండి'
                 : 'Enter full name',
@@ -243,7 +244,7 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
             isExpanded: true,
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.paper,
+              fillColor: context.palette.surfaceInput,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
                 vertical: 13,
@@ -302,7 +303,7 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
           FinRouteTextField(
             label: l10n.tableMobileNumber,
             controller: _phoneCtrl,
-            prefixIconData: Icons.phone_outlined,
+            prefixIconData: LucideIcons.phone,
             keyboardType: TextInputType.phone,
             hintText: isTelugu
                 ? '10 అంకెల మొబైల్ నంబర్'
@@ -318,10 +319,10 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
             label: l10n.tableGivenDate,
             controller: _dateCtrl,
             readOnly: true,
-            prefixIconData: Icons.calendar_today_outlined,
+            prefixIconData: LucideIcons.calendar,
             suffixIcon: IconButton(
               onPressed: _pickDate,
-              icon: const Icon(Icons.edit_calendar_rounded, size: 19),
+              icon: const Icon(LucideIcons.calendarDays, size: 17),
             ),
             onTap: () => unawaited(_pickDate()),
           ),
@@ -341,7 +342,7 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
               isExpanded: true,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.paper,
+                fillColor: context.palette.surfaceInput,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 13,
@@ -499,9 +500,9 @@ class _RenewLoanSheetState extends State<RenewLoanSheet> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.paper,
+              color: context.palette.surfaceInput,
               borderRadius: AppRadii.card,
-              border: Border.all(color: AppColors.rule),
+              border: Border.all(color: context.palette.rule),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -564,10 +565,10 @@ class _RenewLoanSheetState extends State<RenewLoanSheet> {
             label: isTelugu ? 'కొత్త లోన్ తేదీ' : 'New issue date',
             controller: _dateCtrl,
             readOnly: true,
-            prefixIconData: Icons.calendar_today_outlined,
+            prefixIconData: LucideIcons.calendar,
             suffixIcon: IconButton(
               onPressed: _pickDate,
-              icon: const Icon(Icons.edit_calendar_rounded, size: 19),
+              icon: const Icon(LucideIcons.calendarDays, size: 17),
             ),
             onTap: () => unawaited(_pickDate()),
           ),
@@ -587,7 +588,7 @@ class _RenewLoanSheetState extends State<RenewLoanSheet> {
               isExpanded: true,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.paper,
+                fillColor: context.palette.surfaceInput,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 13,
@@ -627,7 +628,7 @@ class _RenewLoanSheetState extends State<RenewLoanSheet> {
                 flex: 2,
                 child: FinRouteButton(
                   label: l10n.actionRenewLoan,
-                  icon: Icons.autorenew_rounded,
+                  icon: LucideIcons.refreshCw,
                   expand: true,
                   isLoading: _saving,
                   onPressed: () => unawaited(_submit()),
@@ -797,7 +798,7 @@ class _DeleteCustomerSheetState extends State<DeleteCustomerSheet> {
               flex: 2,
               child: FinRouteButton(
                 label: l10n.actionDelete,
-                icon: Icons.delete_outline_rounded,
+                icon: LucideIcons.trash2,
                 variant: FinRouteButtonVariant.danger,
                 expand: true,
                 isLoading: _deleting,

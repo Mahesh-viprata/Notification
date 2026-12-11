@@ -13,6 +13,7 @@ import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Full borrower detail bottom sheet with financial summary, Call & WhatsApp
@@ -241,7 +242,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
             );
         if (customer == null) {
           return AppEmptyState(
-            icon: Icons.person_off_outlined,
+            icon: LucideIcons.circleAlert,
             title: isTelugu ? 'కస్టమర్ కనబడలేదు' : 'Customer no longer active',
             description: isTelugu
                 ? 'ఈ రికార్డ్ తొలగించబడింది లేదా ఆర్కైవ్ చేయబడింది.'
@@ -289,12 +290,12 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                 StatusPill(tone: tone),
                 if (customer.disbursedDate.isNotEmpty)
                   _MetaChip(
-                    icon: Icons.calendar_today_outlined,
+                    icon: LucideIcons.calendar,
                     label: '${l10n.tableGivenDate}: ${customer.disbursedDate}',
                   ),
                 if (customer.phone.isNotEmpty)
                   _MetaChip(
-                    icon: Icons.phone_outlined,
+                    icon: LucideIcons.phone,
                     label: customer.phone,
                   ),
                 if (customer.renewedAtWeek != null &&
@@ -309,7 +310,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                           )
                           ?.label;
                       return _MetaChip(
-                        icon: Icons.autorenew_rounded,
+                        icon: LucideIcons.refreshCw,
                         label: isTelugu
                             ? 'పునరుద్ధరణ: ${renewLabel ?? customer.renewedAtWeek!}'
                             : 'Renewed: ${renewLabel ?? customer.renewedAtWeek!}',
@@ -320,15 +321,80 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 2x2 Ruled Financial Grid + Repayment Progress
+            // Fused Obsidian Metallic Repayment Vault + Adaptive Ruled 2x2 Breakdown
             Container(
               decoration: BoxDecoration(
-                color: AppColors.paper,
-                borderRadius: AppRadii.card,
-                border: Border.all(color: AppColors.rule),
+                color: context.palette.surface,
+                borderRadius: AppRadii.hero,
+                border: Border.all(color: context.palette.rule),
+                boxShadow: context.palette.cardShadow,
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
+                  FinRouteVaultCard(
+                    borderRadius: BorderRadius.zero,
+                    showMetallicRim: false,
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    accentGlow: progress >= 1
+                        ? AppColors.vaultEmerald
+                        : AppColors.goldMid,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              isTelugu
+                                  ? 'చెల్లింపు పురోగతి'
+                                  : 'Repayment progress',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: AppColors.vaultMuted),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.vaultSurface,
+                                borderRadius: AppRadii.badge,
+                                border: Border.all(
+                                  color:
+                                      (progress >= 1
+                                              ? AppColors.vaultEmerald
+                                              : AppColors.vaultSky)
+                                          .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Text(
+                                '${(progress * 100).round()}%',
+                                style: AppTypography.amount(
+                                  context,
+                                  fontSize: 11.5,
+                                  color: progress >= 1
+                                      ? AppColors.vaultEmerald
+                                      : AppColors.vaultSky,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        AnimatedProgressBar(
+                          value: progress,
+                          gradient: const LinearGradient(
+                            colors: [
+                              AppColors.auroraCyan,
+                              AppColors.vaultEmerald,
+                            ],
+                          ),
+                          trackColor: AppColors.vaultSurface,
+                        ),
+                      ],
+                    ),
+                  ),
                   IntrinsicHeight(
                     child: Row(
                       children: [
@@ -362,7 +428,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                           child: _MetricCell(
                             label: l10n.tableTotalPaid,
                             value: CurrencyFormatter.formatInr(paid),
-                            valueColor: AppColors.paidDark,
+                            valueColor: context.palette.paidDark,
                           ),
                         ),
                         const VerticalDivider(width: 1),
@@ -371,52 +437,8 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                             label: l10n.tableRemainingDue,
                             value: CurrencyFormatter.formatInr(due),
                             valueColor: due > 0
-                                ? AppColors.ink
-                                : AppColors.paidDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              isTelugu
-                                  ? 'చెల్లింపు పురోగతి'
-                                  : 'Repayment progress',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            Text(
-                              '${(progress * 100).round()}%',
-                              style: AppTypography.amount(
-                                context,
-                                fontSize: 12,
-                                color: progress >= 1
-                                    ? AppColors.paidDark
-                                    : AppColors.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: AppRadii.badge,
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 6,
-                            backgroundColor: AppColors.rule,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              progress >= 1
-                                  ? AppColors.paid
-                                  : AppColors.routeBlue,
-                            ),
+                                ? context.palette.dangerDark
+                                : context.palette.paidDark,
                           ),
                         ),
                       ],
@@ -434,7 +456,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                   Expanded(
                     child: FinRouteButton(
                       label: l10n.actionCall,
-                      icon: Icons.call_outlined,
+                      icon: LucideIcons.phone,
                       variant: FinRouteButtonVariant.secondary,
                       compact: true,
                       expand: true,
@@ -446,7 +468,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                   Expanded(
                     child: FinRouteButton(
                       label: l10n.actionWhatsApp,
-                      icon: Icons.chat_bubble_outline_rounded,
+                      icon: LucideIcons.messageCircle,
                       variant: FinRouteButtonVariant.secondary,
                       compact: true,
                       expand: true,
@@ -461,7 +483,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                 const SizedBox(height: 8),
                 FinRouteButton(
                   label: l10n.actionSendReceipt,
-                  icon: Icons.receipt_long_outlined,
+                  icon: LucideIcons.receiptText,
                   variant: FinRouteButtonVariant.secondary,
                   compact: true,
                   expand: true,
@@ -537,11 +559,11 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                           vertical: 11,
                         ),
                         filled: true,
-                        fillColor: AppColors.paper,
+                        fillColor: context.palette.surfaceInput,
                         border: OutlineInputBorder(
                           borderRadius: AppRadii.input,
-                          borderSide: const BorderSide(
-                            color: AppColors.ruleStrong,
+                          borderSide: BorderSide(
+                            color: context.palette.ruleStrong,
                           ),
                         ),
                       ),
@@ -597,7 +619,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                 Expanded(
                   child: FinRouteButton(
                     label: l10n.actionEdit,
-                    icon: Icons.edit_outlined,
+                    icon: LucideIcons.pencil,
                     variant: FinRouteButtonVariant.secondary,
                     expand: true,
                     onPressed: () {
@@ -610,7 +632,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                 Expanded(
                   child: FinRouteButton(
                     label: l10n.actionRenewLoan,
-                    icon: Icons.autorenew_rounded,
+                    icon: LucideIcons.refreshCw,
                     expand: true,
                     onPressed: () {
                       Navigator.of(context).pop();
@@ -625,7 +647,7 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
               label: isTelugu
                   ? 'తొలగించి ఆర్కైవ్‌లో సేవ్ చేయండి'
                   : 'Delete & save to archive',
-              icon: Icons.delete_outline_rounded,
+              icon: LucideIcons.trash2,
               variant: FinRouteButtonVariant.ghost,
               expand: true,
               onPressed: () {
@@ -651,22 +673,23 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.paper,
+        color: p.surfaceInput,
         borderRadius: AppRadii.badge,
-        border: Border.all(color: AppColors.rule),
+        border: Border.all(color: p.rule),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppColors.slate),
+          Icon(icon, size: 13, color: p.accent),
           const SizedBox(width: 5),
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.inkSecondary,
+              color: p.inkSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -705,7 +728,7 @@ class _MetricCell extends StatelessWidget {
             value,
             style: AppTypography.amount(
               context,
-              color: valueColor ?? AppColors.ink,
+              color: valueColor ?? context.palette.ink,
             ),
           ),
         ],
@@ -729,6 +752,7 @@ class _WeekPaymentChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final isPaid = amount > 0;
     final showPast = !isPaid && pastAmount > 0;
     return InkWell(
@@ -739,11 +763,11 @@ class _WeekPaymentChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: isPaid
-              ? AppColors.paidSoft
-              : (showPast ? AppColors.surfaceSubtle : AppColors.paper),
+              ? p.paidSoft
+              : (showPast ? p.surfaceSubtle : p.surfaceInput),
           borderRadius: AppRadii.input,
           border: Border.all(
-            color: isPaid ? AppColors.paidBorder : AppColors.rule,
+            color: isPaid ? p.paidBorder : p.rule,
           ),
         ),
         child: Column(
@@ -753,7 +777,7 @@ class _WeekPaymentChip extends StatelessWidget {
             Text(
               week.label,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: isPaid ? AppColors.paidDark : AppColors.slate,
+                color: isPaid ? p.paidDark : p.slate,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -762,7 +786,7 @@ class _WeekPaymentChip extends StatelessWidget {
                 week.date,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontSize: 10,
-                  color: AppColors.slateMuted,
+                  color: p.slateMuted,
                 ),
               ),
             const SizedBox(height: 3),
@@ -774,7 +798,7 @@ class _WeekPaymentChip extends StatelessWidget {
                   AppTypography.amount(
                     context,
                     fontSize: 13,
-                    color: isPaid ? AppColors.paidDark : AppColors.slateMuted,
+                    color: isPaid ? p.paidDark : p.slateMuted,
                   ).copyWith(
                     decoration: showPast
                         ? TextDecoration.lineThrough

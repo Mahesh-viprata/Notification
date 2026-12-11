@@ -8,8 +8,8 @@ import 'package:flutter/services.dart';
 
 enum FinRouteButtonVariant { primary, secondary, danger, ghost }
 
-/// Flagship FinRoute button with subtle press scale, tactile feedback, and
-/// smooth loading state transitions.
+/// Flagship FinRoute neo-bank button with Royal Indigo-to-Violet gradient on
+/// primary CTAs, tactile press scale, haptic pulse, and Light/Dark adaptation.
 class FinRouteButton extends StatefulWidget {
   const FinRouteButton({
     required this.label,
@@ -44,6 +44,7 @@ class _FinRouteButtonState extends State<FinRouteButton> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final enabled = !widget.isLoading && widget.onPressed != null;
     final minHeight = widget.compact ? 42.0 : 50.0;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -52,7 +53,7 @@ class _FinRouteButtonState extends State<FinRouteButton> {
         widget.variant == FinRouteButtonVariant.primary ||
             widget.variant == FinRouteButtonVariant.danger
         ? Colors.white
-        : AppColors.routeBlue;
+        : p.accent;
 
     final child = AnimatedSwitcher(
       duration: reduceMotion
@@ -74,7 +75,7 @@ class _FinRouteButtonState extends State<FinRouteButton> {
             ),
             const SizedBox(width: AppSpacing.sm),
           ] else if (widget.icon != null) ...[
-            Icon(widget.icon, size: 18),
+            Icon(widget.icon, size: 17),
             const SizedBox(width: AppSpacing.sm),
           ],
           Flexible(
@@ -102,15 +103,14 @@ class _FinRouteButtonState extends State<FinRouteButton> {
     Widget button;
     switch (widget.variant) {
       case FinRouteButtonVariant.primary:
-        button = FilledButton(
+        final filled = FilledButton(
           onPressed: enabled ? onTap : null,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.routeBlue,
-            disabledBackgroundColor: AppColors.routeBlue.withValues(
-              alpha: 0.45,
-            ),
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: p.accent.withValues(alpha: 0.35),
+            shadowColor: Colors.transparent,
             foregroundColor: Colors.white,
-            disabledForegroundColor: Colors.white.withValues(alpha: 0.9),
+            disabledForegroundColor: Colors.white.withValues(alpha: 0.8),
             minimumSize: Size(widget.expand ? double.infinity : 64, minHeight),
             padding: padding,
             shape: shape,
@@ -118,13 +118,23 @@ class _FinRouteButtonState extends State<FinRouteButton> {
           ),
           child: child,
         );
+        button = DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: enabled ? AppColors.primaryActionGradient : null,
+            borderRadius: AppRadii.button,
+            boxShadow: (enabled && !widget.compact)
+                ? AppColors.primaryButtonShadow
+                : null,
+          ),
+          child: filled,
+        );
       case FinRouteButtonVariant.secondary:
         button = OutlinedButton(
           onPressed: enabled ? onTap : null,
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.ink,
-            backgroundColor: AppColors.surface,
-            side: const BorderSide(color: AppColors.ruleStrong),
+            foregroundColor: p.ink,
+            backgroundColor: p.surface,
+            side: BorderSide(color: p.ruleStrong),
             minimumSize: Size(widget.expand ? double.infinity : 64, minHeight),
             padding: padding,
             shape: shape,
@@ -148,7 +158,7 @@ class _FinRouteButtonState extends State<FinRouteButton> {
         button = TextButton(
           onPressed: enabled ? onTap : null,
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.routeBlue,
+            foregroundColor: p.accent,
             minimumSize: Size(widget.expand ? double.infinity : 48, minHeight),
             padding: padding,
             shape: shape,
@@ -162,9 +172,9 @@ class _FinRouteButtonState extends State<FinRouteButton> {
       onPointerUp: (_) => _setPressed(false),
       onPointerCancel: (_) => _setPressed(false),
       child: AnimatedScale(
-        scale: (_pressed && enabled && !reduceMotion) ? 0.985 : 1.0,
+        scale: (_pressed && enabled && !reduceMotion) ? 0.968 : 1.0,
         duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
+        curve: Curves.easeOutCubic,
         child: button,
       ),
     );

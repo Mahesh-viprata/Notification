@@ -2,10 +2,7 @@ import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Refined mobile fintech typography scale built on offline-bundled Inter (EN)
-/// and Noto Sans Telugu (TE).
-///
-/// Proportions are calibrated for 360–412 dp phones so Telugu labels breathe
-/// cleanly without clipping or oversized bulk.
+/// and Noto Sans Telugu (TE), adapting automatically across Light and Dark modes.
 abstract final class AppTypography {
   static const String englishFont = 'Inter';
   static const String teluguFont = 'NotoSansTelugu';
@@ -16,18 +13,19 @@ abstract final class AppTypography {
   static List<String> fallbackFamilies(Locale locale) =>
       locale.languageCode == 'te' ? const [englishFont] : const [teluguFont];
 
-  static TextTheme textTheme(Locale locale) {
+  static TextTheme textTheme(Locale locale, {bool dark = false}) {
     final isTelugu = locale.languageCode == 'te';
     final family = primaryFamily(locale);
     final fallback = fallbackFamilies(locale);
     final bodyHeight = isTelugu ? 1.42 : 1.38;
     final headingHeight = isTelugu ? 1.28 : 1.20;
+    final palette = dark ? AppPalette.dark : AppPalette.light;
 
     TextStyle base({
       required double size,
       required FontWeight weight,
       required double height,
-      Color color = AppColors.ink,
+      Color? color,
       double? letterSpacing,
       bool tabular = false,
     }) {
@@ -37,7 +35,7 @@ abstract final class AppTypography {
         fontSize: size,
         fontWeight: weight,
         height: height,
-        color: color,
+        color: color ?? palette.ink,
         letterSpacing: isTelugu ? 0 : letterSpacing,
         fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
       );
@@ -93,7 +91,7 @@ abstract final class AppTypography {
         size: 12,
         weight: FontWeight.w400,
         height: bodyHeight,
-        color: AppColors.slate,
+        color: palette.slate,
       ),
       labelLarge: base(
         size: 14,
@@ -104,13 +102,13 @@ abstract final class AppTypography {
         size: 12,
         weight: FontWeight.w600,
         height: 1.3,
-        color: AppColors.slate,
+        color: palette.slate,
       ),
       labelSmall: base(
         size: 11,
         weight: FontWeight.w600,
         height: 1.25,
-        color: AppColors.slate,
+        color: palette.slate,
       ),
     );
   }
@@ -120,7 +118,7 @@ abstract final class AppTypography {
     BuildContext context, {
     double fontSize = 16,
     FontWeight fontWeight = FontWeight.w700,
-    Color color = AppColors.ink,
+    Color? color,
   }) {
     final locale = Localizations.maybeLocaleOf(context) ?? const Locale('en');
     return TextStyle(
@@ -129,7 +127,7 @@ abstract final class AppTypography {
       fontSize: fontSize,
       fontWeight: fontWeight,
       height: 1.15,
-      color: color,
+      color: color ?? context.palette.ink,
       letterSpacing: -0.3,
       fontFeatures: const [FontFeature.tabularFigures()],
     );

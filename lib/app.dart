@@ -6,6 +6,7 @@ import 'package:finroute_collect/core/l10n/locale_cubit.dart';
 import 'package:finroute_collect/core/router/app_router.dart';
 import 'package:finroute_collect/core/sync/sync_cubit.dart';
 import 'package:finroute_collect/core/theme/app_theme.dart';
+import 'package:finroute_collect/core/theme/theme_cubit.dart';
 import 'package:finroute_collect/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:finroute_collect/features/auth/presentation/bloc/auth_event.dart';
 import 'package:finroute_collect/features/auth/presentation/bloc/auth_state.dart';
@@ -31,6 +32,7 @@ class FinRouteApp extends StatefulWidget {
 
 class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
   late final LocaleCubit _localeCubit;
+  late final ThemeCubit _themeCubit;
   late final AuthBloc _authBloc;
   late final SessionMonitorCubit _sessionMonitor;
   late final SyncCubit _syncCubit;
@@ -43,6 +45,7 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _localeCubit = sl<LocaleCubit>();
+    _themeCubit = sl<ThemeCubit>();
     _authBloc = sl<AuthBloc>()..add(const AuthStarted());
     _sessionMonitor = sl<SessionMonitorCubit>();
     _syncCubit = sl<SyncCubit>();
@@ -71,6 +74,7 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
     unawaited(_syncCubit.close());
     unawaited(_sessionMonitor.close());
     unawaited(_authBloc.close());
+    unawaited(_themeCubit.close());
     unawaited(_localeCubit.close());
     super.dispose();
   }
@@ -80,6 +84,7 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
     return MultiBlocProvider(
       providers: [
         BlocProvider<LocaleCubit>.value(value: _localeCubit),
+        BlocProvider<ThemeCubit>.value(value: _themeCubit),
         BlocProvider<AuthBloc>.value(value: _authBloc),
         BlocProvider<SessionMonitorCubit>.value(value: _sessionMonitor),
         BlocProvider<SyncCubit>.value(value: _syncCubit),
@@ -123,19 +128,27 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
         ],
         child: BlocBuilder<LocaleCubit, Locale>(
           builder: (context, locale) {
-            return MaterialApp.router(
-              title: 'FinRoute Collect',
-              debugShowCheckedModeBanner: false,
-              locale: locale,
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              theme: AppTheme.light(locale),
-              routerConfig: _appRouter.router,
+            return BlocBuilder<ThemeCubit, ThemeMode>(
+              builder: (context, themeMode) {
+                return MaterialApp.router(
+                  title: 'FinRoute Collect',
+                  debugShowCheckedModeBanner: false,
+                  locale: locale,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates: const [
+                    AppLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                    GlobalCupertinoLocalizations.delegate,
+                  ],
+                  theme: AppTheme.light(locale),
+                  darkTheme: AppTheme.dark(locale),
+                  themeMode: themeMode,
+                  themeAnimationDuration: const Duration(milliseconds: 260),
+                  themeAnimationCurve: Curves.easeOutCubic,
+                  routerConfig: _appRouter.router,
+                );
+              },
             );
           },
         ),

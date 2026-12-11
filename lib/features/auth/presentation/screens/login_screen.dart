@@ -17,6 +17,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Native mobile operator sign-in screen connected to Master `tenant-login`.
@@ -121,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? 'ప్రతి వ్యాపారానికి ప్రత్యేక ప్రైవేట్ డేటాబేస్ ఉంటుంది. పాస్‌వర్డ్ రీసెట్ కోసం మీ FinRoute అడ్మినిస్ట్రేటర్ లేదా WhatsApp సపోర్ట్ (+91 89783 88567) ను సంప్రదించండి.'
                     : 'Each business runs on a private database. Contact your FinRoute administrator or WhatsApp support to reset your password or release a lost device.',
                 style: Theme.of(sheetCtx).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.inkSecondary,
+                  color: sheetCtx.palette.inkSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -129,7 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: isTelugu
                     ? 'WhatsApp సపోర్ట్‌ను సంప్రదించండి'
                     : 'Contact support on WhatsApp',
-                icon: Icons.chat_rounded,
+                icon: LucideIcons.messageCircle,
                 expand: true,
                 onPressed: () {
                   Navigator.of(sheetCtx).pop();
@@ -153,10 +154,12 @@ class _LoginScreenState extends State<LoginScreen> {
     final textTheme = Theme.of(context).textTheme;
     final isTelugu = context.isTelugu;
     final gutter = _gutterFor(context);
-    final isCompactScreen = MediaQuery.sizeOf(context).width < 380;
+    final viewport = MediaQuery.sizeOf(context);
+    final isCompactScreen = viewport.width < 380 || viewport.height < 680;
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: p.canvas,
       body: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
           return SafeArea(
@@ -167,9 +170,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     isCompactScreen ? 12 : 16,
-                    10,
+                    isCompactScreen ? 6 : 10,
                     gutter,
-                    6,
+                    4,
                   ),
                   child: Row(
                     children: [
@@ -177,31 +180,34 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: state.isSubmitting
                             ? null
                             : () => context.go(AppRoutes.welcome),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                        icon: const Icon(LucideIcons.arrowLeft, size: 19),
                         style: IconButton.styleFrom(
-                          backgroundColor: AppColors.paper,
-                          foregroundColor: AppColors.ink,
-                          minimumSize: const Size(40, 40),
+                          backgroundColor: p.surface,
+                          foregroundColor: p.ink,
+                          side: BorderSide(color: p.rule),
+                          minimumSize: const Size(38, 38),
                           padding: EdgeInsets.zero,
                         ),
                         tooltip: l10n.actionClose,
                       ),
                       const Spacer(),
+                      const ThemeModeButton(),
+                      const SizedBox(width: 8),
                       const LanguageToggle(),
                     ],
                   ),
                 ),
 
-                // Scrollable native form body
+                // Scrollable native banking form body
                 Expanded(
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: EdgeInsets.fromLTRB(
                       gutter,
-                      10,
+                      isCompactScreen ? 4 : 8,
                       gutter,
-                      22,
+                      16,
                     ),
                     child: AutofillGroup(
                       child: Form(
@@ -214,24 +220,26 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const FinRouteLogo(height: 28),
-                                  SizedBox(height: isCompactScreen ? 14 : 20),
+                                  FinRouteLogo(
+                                    height: isCompactScreen ? 24 : 30,
+                                  ),
+                                  SizedBox(height: isCompactScreen ? 10 : 18),
                                   Text(
                                     l10n.loginTitle,
                                     style: textTheme.displaySmall?.copyWith(
                                       fontSize: isTelugu
-                                          ? (isCompactScreen ? 20 : 22)
-                                          : (isCompactScreen ? 22 : 25),
-                                      height: isTelugu ? 1.3 : 1.18,
+                                          ? (isCompactScreen ? 19 : 22)
+                                          : (isCompactScreen ? 21 : 25),
+                                      height: isTelugu ? 1.28 : 1.16,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 4),
                                   Text(
                                     isTelugu
                                         ? 'మీ వ్యాపార ఖాతా ఇమెయిల్ మరియు పాస్‌వర్డ్ నమోదు చేయండి.'
                                         : 'Use your partner email and password to open your route ledger.',
                                     style: textTheme.bodyMedium?.copyWith(
-                                      color: AppColors.slate,
+                                      color: p.slate,
                                     ),
                                   ),
                                 ],
@@ -242,7 +250,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             FinRouteAnimatedReveal(
                               visible: state.noticeMessage != null,
                               child: Padding(
-                                padding: const EdgeInsets.only(top: 16),
+                                padding: const EdgeInsets.only(top: 12),
                                 child: _StatusBanner(
                                   message: state.noticeMessage ?? '',
                                   isError: false,
@@ -252,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             FinRouteAnimatedReveal(
                               visible: state.errorMessage != null,
                               child: Padding(
-                                padding: const EdgeInsets.only(top: 16),
+                                padding: const EdgeInsets.only(top: 12),
                                 child: _StatusBanner(
                                   message: state.errorMessage ?? '',
                                   isError: true,
@@ -260,250 +268,263 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
 
-                            SizedBox(height: isCompactScreen ? 20 : 26),
+                            SizedBox(height: isCompactScreen ? 12 : 20),
 
-                            // Inputs + controls with subtle staggered entrance
+                            // Elevated banking credentials card
                             FinRouteEntrance(
                               delay: const Duration(milliseconds: 60),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  FinRouteTextField(
-                                    label: l10n.loginEmailLabel,
-                                    hintText: l10n.loginEmailHint,
-                                    controller: _emailCtrl,
-                                    focusNode: _emailFocus,
-                                    requiredField: true,
-                                    enabled: !state.isSubmitting,
-                                    prefixIconData: Icons.mail_outline_rounded,
-                                    keyboardType: TextInputType.emailAddress,
-                                    textInputAction: TextInputAction.next,
-                                    autofillHints: const [
-                                      AutofillHints.username,
-                                    ],
-                                    onChanged: (_) {
-                                      if (state.errorMessage != null) {
-                                        context.read<AuthBloc>().add(
-                                          const AuthErrorCleared(),
-                                        );
-                                      }
-                                    },
-                                    onFieldSubmitted: (_) =>
-                                        _passwordFocus.requestFocus(),
-                                    validator: (val) {
-                                      final trimmed = (val ?? '').trim();
-                                      if (trimmed.isEmpty) {
-                                        return isTelugu
-                                            ? 'ఇమెయిల్ చిరునామా తప్పనిసరి.'
-                                            : 'Enter your registered email address.';
-                                      }
-                                      if (!_emailRegex.hasMatch(trimmed)) {
-                                        return isTelugu
-                                            ? 'సరైన ఇమెయిల్ నమోదు చేయండి.'
-                                            : 'Enter a valid email address.';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 18),
-                                  FinRouteTextField(
-                                    label: l10n.loginPasswordLabel,
-                                    labelTrailing: GestureDetector(
-                                      onTap: state.isSubmitting
-                                          ? null
-                                          : _showForgotPasswordSheet,
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 2,
-                                        ),
-                                        child: Text(
-                                          l10n.loginForgotPassword,
-                                          style: textTheme.labelMedium
-                                              ?.copyWith(
-                                                color: AppColors.routeBlue,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                    hintText: l10n.loginPasswordHint,
-                                    controller: _passwordCtrl,
-                                    focusNode: _passwordFocus,
-                                    requiredField: true,
-                                    enabled: !state.isSubmitting,
-                                    obscureText: _obscurePassword,
-                                    prefixIconData: Icons.lock_outline_rounded,
-                                    textInputAction: TextInputAction.done,
-                                    autofillHints: const [
-                                      AutofillHints.password,
-                                    ],
-                                    onFieldSubmitted: (_) => _submit(),
-                                    suffixIcon: IconButton(
-                                      onPressed: () => setState(
-                                        () => _obscurePassword =
-                                            !_obscurePassword,
-                                      ),
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                        size: 19,
-                                        color: AppColors.slate,
-                                      ),
-                                      tooltip: _obscurePassword
-                                          ? l10n.showPasswordLabel
-                                          : l10n.hidePasswordLabel,
-                                    ),
-                                    validator: (val) {
-                                      final trimmed = (val ?? '').trim();
-                                      if (trimmed.isEmpty) {
-                                        return isTelugu
-                                            ? 'పాస్‌వర్డ్ తప్పనిసరి.'
-                                            : 'Enter your password.';
-                                      }
-                                      if (trimmed.length < 4) {
-                                        return isTelugu
-                                            ? 'కనీసం 4 అక్షరాలు ఉండాలి.'
-                                            : 'Password must be at least 4 characters.';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 14),
-
-                                  // Full-width flush Remember Me row
-                                  FinRouteCheckboxRow(
-                                    value: _rememberMe,
-                                    enabled: !state.isSubmitting,
-                                    onChanged: (val) =>
-                                        setState(() => _rememberMe = val),
-                                    label: Text(
-                                      l10n.loginRememberMe,
-                                      style: textTheme.bodyMedium?.copyWith(
-                                        color: AppColors.inkSecondary,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-
-                                  // Calm self-contained consent box
-                                  AnimatedContainer(
-                                    duration:
-                                        MediaQuery.disableAnimationsOf(
-                                          context,
-                                        )
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 180),
-                                    padding: const EdgeInsets.fromLTRB(
-                                      14,
-                                      12,
-                                      14,
-                                      12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _consentError != null
-                                          ? AppColors.dangerSoft
-                                          : AppColors.paper,
-                                      borderRadius: AppRadii.card,
-                                      border: Border.all(
-                                        color: _consentError != null
-                                            ? AppColors.dangerBorder
-                                            : AppColors.rule,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        FinRouteCheckboxRow(
-                                          value: _acceptedConsent,
-                                          enabled: !state.isSubmitting,
-                                          hasError: _consentError != null,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          checkboxTopOffset: 2,
-                                          onChanged: (val) {
-                                            setState(() {
-                                              _acceptedConsent = val;
-                                              if (val) _consentError = null;
-                                            });
-                                          },
-                                          label: RichText(
-                                            text: TextSpan(
-                                              style: textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color:
-                                                        AppColors.inkSecondary,
-                                                    height: 1.45,
-                                                  ),
-                                              children: [
-                                                TextSpan(
-                                                  text:
-                                                      '${l10n.loginConsentPrefix} ',
-                                                ),
-                                                TextSpan(
-                                                  text: isTelugu
-                                                      ? 'సేవా నిబంధనలు'
-                                                      : 'Terms of Service',
-                                                  style: const TextStyle(
-                                                    color: AppColors.routeBlue,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                  recognizer: TapGestureRecognizer()
-                                                    ..onTap = () => unawaited(
-                                                      _openExternal(
-                                                        'https://fin-route.site/terms',
-                                                      ),
-                                                    ),
-                                                ),
-                                                TextSpan(
-                                                  text: isTelugu
-                                                      ? ' & '
-                                                      : ' & ',
-                                                ),
-                                                TextSpan(
-                                                  text: isTelugu
-                                                      ? 'గోప్యతా విధానం'
-                                                      : 'Privacy Policy',
-                                                  style: const TextStyle(
-                                                    color: AppColors.routeBlue,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                  recognizer: TapGestureRecognizer()
-                                                    ..onTap = () => unawaited(
-                                                      _openExternal(
-                                                        'https://fin-route.site/privacy',
-                                                      ),
-                                                    ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        FinRouteAnimatedReveal(
-                                          visible: _consentError != null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 8,
-                                              left: 31,
-                                            ),
-                                            child: Text(
-                                              _consentError ?? '',
-                                              style: textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color: AppColors.dangerDark,
-                                                    fontWeight: FontWeight.w600,
-                                                    fontSize: 11.5,
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
+                              child: FinRouteCard(
+                                padding: EdgeInsets.all(
+                                  isCompactScreen ? 14 : 20,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    FinRouteTextField(
+                                      label: l10n.loginEmailLabel,
+                                      hintText: l10n.loginEmailHint,
+                                      controller: _emailCtrl,
+                                      focusNode: _emailFocus,
+                                      requiredField: true,
+                                      enabled: !state.isSubmitting,
+                                      prefixIconData: LucideIcons.mail,
+                                      keyboardType: TextInputType.emailAddress,
+                                      textInputAction: TextInputAction.next,
+                                      autofillHints: const [
+                                        AutofillHints.username,
                                       ],
+                                      onChanged: (_) {
+                                        if (state.errorMessage != null) {
+                                          context.read<AuthBloc>().add(
+                                            const AuthErrorCleared(),
+                                          );
+                                        }
+                                      },
+                                      onFieldSubmitted: (_) =>
+                                          _passwordFocus.requestFocus(),
+                                      validator: (val) {
+                                        final trimmed = (val ?? '').trim();
+                                        if (trimmed.isEmpty) {
+                                          return isTelugu
+                                              ? 'ఇమెయిల్ చిరునామా తప్పనిసరి.'
+                                              : 'Enter your registered email address.';
+                                        }
+                                        if (!_emailRegex.hasMatch(trimmed)) {
+                                          return isTelugu
+                                              ? 'సరైన ఇమెయిల్ నమోదు చేయండి.'
+                                              : 'Enter a valid email address.';
+                                        }
+                                        return null;
+                                      },
                                     ),
-                                  ),
-                                ],
+                                    SizedBox(
+                                      height: isCompactScreen ? 12 : 16,
+                                    ),
+                                    FinRouteTextField(
+                                      label: l10n.loginPasswordLabel,
+                                      labelTrailing: GestureDetector(
+                                        onTap: state.isSubmitting
+                                            ? null
+                                            : _showForgotPasswordSheet,
+                                        behavior: HitTestBehavior.opaque,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 2,
+                                          ),
+                                          child: Text(
+                                            l10n.loginForgotPassword,
+                                            style: textTheme.labelMedium
+                                                ?.copyWith(
+                                                  color: p.accent,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                      hintText: l10n.loginPasswordHint,
+                                      controller: _passwordCtrl,
+                                      focusNode: _passwordFocus,
+                                      requiredField: true,
+                                      enabled: !state.isSubmitting,
+                                      obscureText: _obscurePassword,
+                                      prefixIconData: LucideIcons.lock,
+                                      textInputAction: TextInputAction.done,
+                                      autofillHints: const [
+                                        AutofillHints.password,
+                                      ],
+                                      onFieldSubmitted: (_) => _submit(),
+                                      suffixIcon: IconButton(
+                                        onPressed: () => setState(
+                                          () => _obscurePassword =
+                                              !_obscurePassword,
+                                        ),
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? LucideIcons.eye
+                                              : LucideIcons.eyeOff,
+                                          size: 18,
+                                          color: p.slate,
+                                        ),
+                                        tooltip: _obscurePassword
+                                            ? l10n.showPasswordLabel
+                                            : l10n.hidePasswordLabel,
+                                      ),
+                                      validator: (val) {
+                                        final trimmed = (val ?? '').trim();
+                                        if (trimmed.isEmpty) {
+                                          return isTelugu
+                                              ? 'పాస్‌వర్డ్ తప్పనిసరి.'
+                                              : 'Enter your password.';
+                                        }
+                                        if (trimmed.length < 4) {
+                                          return isTelugu
+                                              ? 'కనీసం 4 అక్షరాలు ఉండాలి.'
+                                              : 'Password must be at least 4 characters.';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    SizedBox(
+                                      height: isCompactScreen ? 10 : 14,
+                                    ),
+
+                                    // Full-width flush Remember Me row
+                                    FinRouteCheckboxRow(
+                                      value: _rememberMe,
+                                      enabled: !state.isSubmitting,
+                                      onChanged: (val) =>
+                                          setState(() => _rememberMe = val),
+                                      label: Text(
+                                        l10n.loginRememberMe,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          color: p.inkSecondary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      height: isCompactScreen ? 10 : 12,
+                                    ),
+
+                                    // Calm self-contained consent box
+                                    AnimatedContainer(
+                                      duration:
+                                          MediaQuery.disableAnimationsOf(
+                                            context,
+                                          )
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 180),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: isCompactScreen ? 9 : 11,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _consentError != null
+                                            ? p.dangerSoft
+                                            : p.surfaceInput,
+                                        borderRadius: AppRadii.input,
+                                        border: Border.all(
+                                          color: _consentError != null
+                                              ? p.dangerBorder
+                                              : p.rule,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          FinRouteCheckboxRow(
+                                            value: _acceptedConsent,
+                                            enabled: !state.isSubmitting,
+                                            hasError: _consentError != null,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            checkboxTopOffset: 2,
+                                            onChanged: (val) {
+                                              setState(() {
+                                                _acceptedConsent = val;
+                                                if (val) _consentError = null;
+                                              });
+                                            },
+                                            label: RichText(
+                                              text: TextSpan(
+                                                style: textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      color: p.inkSecondary,
+                                                      height: 1.45,
+                                                    ),
+                                                children: [
+                                                  TextSpan(
+                                                    text:
+                                                        '${l10n.loginConsentPrefix} ',
+                                                  ),
+                                                  TextSpan(
+                                                    text: isTelugu
+                                                        ? 'సేవా నిబంధనలు'
+                                                        : 'Terms of Service',
+                                                    style: TextStyle(
+                                                      color: p.accent,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                    recognizer: TapGestureRecognizer()
+                                                      ..onTap = () => unawaited(
+                                                        _openExternal(
+                                                          'https://fin-route.site/terms',
+                                                        ),
+                                                      ),
+                                                  ),
+                                                  TextSpan(
+                                                    text: isTelugu
+                                                        ? ' & '
+                                                        : ' & ',
+                                                  ),
+                                                  TextSpan(
+                                                    text: isTelugu
+                                                        ? 'గోప్యతా విధానం'
+                                                        : 'Privacy Policy',
+                                                    style: TextStyle(
+                                                      color: p.accent,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                    recognizer: TapGestureRecognizer()
+                                                      ..onTap = () => unawaited(
+                                                        _openExternal(
+                                                          'https://fin-route.site/privacy',
+                                                        ),
+                                                      ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          FinRouteAnimatedReveal(
+                                            visible: _consentError != null,
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 8,
+                                                left: 31,
+                                              ),
+                                              child: Text(
+                                                _consentError ?? '',
+                                                style: textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      color:
+                                                          AppColors.dangerDark,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontSize: 11.5,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -513,20 +534,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                // Pinned bottom CTA + trust line
-                Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(top: BorderSide(color: AppColors.rule)),
+                // Pinned elevated bottom CTA + trust line
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    border: Border(top: BorderSide(color: p.rule)),
+                    boxShadow: AppColors.navShadow,
                   ),
                   child: SafeArea(
                     top: false,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         gutter,
-                        14,
+                        isCompactScreen ? 10 : 14,
                         gutter,
-                        14,
+                        isCompactScreen ? 10 : 14,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -536,7 +558,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             label: state.isSubmitting
                                 ? l10n.loginVerifying
                                 : l10n.loginSubmit,
-                            icon: Icons.lock_open_rounded,
+                            icon: LucideIcons.lockOpen,
                             isLoading: state.isSubmitting,
                             expand: true,
                             onPressed: _submit,
@@ -546,7 +568,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const Icon(
-                                Icons.verified_user_outlined,
+                                LucideIcons.shieldCheck,
                                 size: 14,
                                 color: AppColors.paid,
                               ),
@@ -586,10 +608,11 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isError ? AppColors.dangerSoft : AppColors.waitingSoft;
-    final border = isError ? AppColors.dangerBorder : AppColors.waitingBorder;
-    final fg = isError ? AppColors.dangerDark : AppColors.waitingDark;
-    final iconColor = isError ? AppColors.danger : AppColors.waiting;
+    final p = context.palette;
+    final bg = isError ? p.dangerSoft : p.waitingSoft;
+    final border = isError ? p.dangerBorder : p.waitingBorder;
+    final fg = isError ? p.dangerDark : p.waitingDark;
+    final iconColor = isError ? p.danger : p.waiting;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -604,10 +627,8 @@ class _StatusBanner extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child: Icon(
-              isError
-                  ? Icons.error_outline_rounded
-                  : Icons.info_outline_rounded,
-              size: 18,
+              isError ? LucideIcons.circleAlert : LucideIcons.info,
+              size: 17,
               color: iconColor,
             ),
           ),

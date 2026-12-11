@@ -11,6 +11,7 @@ import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Read-only audit trail displaying the latest 300 changes from the tenant's
 /// `change_log` table with search and field-level old → new diffs.
@@ -89,7 +90,7 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
         actions: [
           IconButton(
             onPressed: _loading ? null : () => unawaited(_load()),
-            icon: const Icon(Icons.refresh_rounded, size: 21),
+            icon: const Icon(LucideIcons.refreshCw, size: 18),
             tooltip: l10n.actionRefresh,
           ),
         ],
@@ -113,11 +114,13 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
                     onChanged: (v) => setState(() => _query = v),
                     style: Theme.of(context).textTheme.bodyMedium,
                     decoration: InputDecoration(
+                      filled: true,
+                      fillColor: context.palette.surface,
                       hintText: l10n.historySearchPlaceholder,
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 19,
-                        color: AppColors.slate,
+                      prefixIcon: Icon(
+                        LucideIcons.search,
+                        size: 17,
+                        color: context.palette.slate,
                       ),
                       suffixIcon: _query.isNotEmpty
                           ? IconButton(
@@ -125,12 +128,20 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
                                 _searchCtrl.clear();
                                 setState(() => _query = '');
                               },
-                              icon: const Icon(Icons.close_rounded, size: 18),
+                              icon: Icon(
+                                LucideIcons.x,
+                                size: 16,
+                                color: context.palette.slate,
+                              ),
                             )
                           : null,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: AppRadii.input,
+                        borderSide: BorderSide(color: context.palette.rule),
                       ),
                     ),
                   ),
@@ -163,7 +174,7 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
     }
     if (!_supported) {
       return AppEmptyState(
-        icon: Icons.history_toggle_off_rounded,
+        icon: LucideIcons.history,
         title: isTelugu
             ? 'మార్పుల చరిత్ర అందుబాటులో లేదు'
             : 'Change history not enabled',
@@ -174,7 +185,7 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
     }
     if (filtered.isEmpty) {
       return AppEmptyState(
-        icon: Icons.history_rounded,
+        icon: LucideIcons.history,
         title: _query.isNotEmpty ? l10n.historyNoMatch : l10n.historyEmpty,
         description: _query.isNotEmpty
             ? (isTelugu
@@ -187,7 +198,7 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
     }
 
     return RefreshIndicator(
-      color: AppColors.routeBlue,
+      color: AppColors.heritageEmerald,
       onRefresh: _load,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -216,27 +227,19 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final (Color fg, Color bg, String actionLabel) = switch (item.action) {
-      'INSERT' => (
-        AppColors.paidDark,
-        AppColors.paidSoft,
-        l10n.historyActionAdded,
-      ),
-      'DELETE' => (
-        AppColors.dangerDark,
-        AppColors.dangerSoft,
-        l10n.historyActionDeleted,
-      ),
-      _ => (
-        AppColors.routeBlueDark,
-        AppColors.routeBlueSoft,
-        l10n.historyActionUpdated,
-      ),
+    final p = context.palette;
+    final (
+      Color fg,
+      Color bg,
+      String actionLabel,
+    ) = switch (item.action) {
+      'INSERT' => (p.paidDark, p.paidSoft, l10n.historyActionAdded),
+      'DELETE' => (p.dangerDark, p.dangerSoft, l10n.historyActionDeleted),
+      _ => (p.accent, p.accentSoft, l10n.historyActionUpdated),
     };
 
     return FinRouteCard(
-      padding: const EdgeInsets.all(14),
-      elevated: false,
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -299,9 +302,9 @@ class _HistoryCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.paper,
+                color: p.surfaceInput,
                 borderRadius: AppRadii.input,
-                border: Border.all(color: AppColors.rule),
+                border: Border.all(color: p.rule),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,14 +354,14 @@ class _DiffRow extends StatelessWidget {
           style: textTheme.bodySmall?.copyWith(color: AppColors.slate),
         ),
         const Icon(
-          Icons.arrow_forward_rounded,
-          size: 13,
+          LucideIcons.arrowRight,
+          size: 12,
           color: AppColors.slateMuted,
         ),
         Text(
           diff.toValue,
           style: textTheme.bodySmall?.copyWith(
-            color: AppColors.ink,
+            color: context.palette.ink,
             fontWeight: FontWeight.w700,
           ),
         ),

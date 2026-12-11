@@ -8,8 +8,8 @@ import 'package:finroute_collect/core/sync/outbox_models.dart';
 import 'package:finroute_collect/core/sync/sync_cubit.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
-import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/theme/theme_cubit.dart';
 import 'package:finroute_collect/core/utils/week_date_utils.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:finroute_collect/features/auth/domain/entities/operator_session.dart';
@@ -31,9 +31,9 @@ import 'package:finroute_collect/features/ledger/presentation/widgets/sync_statu
 import 'package:finroute_collect/features/tour/presentation/screens/guided_tour_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Mobile-native 4-tab operator shell (`Collect`, `Ledger`, `Cash`, `More`)
@@ -261,12 +261,14 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   ? profileBusiness
                   : (session?.displayBusinessName ?? l10n.appTitle);
 
+              final p = context.palette;
               return Scaffold(
+                extendBody: true,
                 appBar: AppBar(
                   automaticallyImplyLeading: false,
-                  titleSpacing: 16,
+                  titleSpacing: 14,
                   // Logo-only AppBar branding per explicit operator preference.
-                  title: const FinRouteLogo(height: 30),
+                  title: const FinRouteLogo(height: 28),
                   actions: [
                     BlocBuilder<SyncCubit, SyncStatusSnapshot>(
                       builder: (context, sync) => _HeaderSyncPill(
@@ -275,22 +277,21 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                             unawaited(UnsentChangesSheet.show(context)),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
+                    const ThemeModeButton(),
+                    const SizedBox(width: 6),
                     const LanguageToggle(),
                     const SizedBox(width: 12),
                   ],
                   bottom: PreferredSize(
                     preferredSize: const Size.fromHeight(2),
                     child: ledgerState.isRefreshing
-                        ? const LinearProgressIndicator(
+                        ? LinearProgressIndicator(
                             minHeight: 2,
-                            backgroundColor: AppColors.rule,
-                            color: AppColors.routeBlue,
+                            backgroundColor: p.rule,
+                            color: p.accent,
                           )
-                        : Container(
-                            height: 1,
-                            color: AppColors.rule,
-                          ),
+                        : Container(height: 1, color: p.rule),
                   ),
                 ),
                 body: Column(
@@ -314,7 +315,7 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                         ),
                       ),
                     Expanded(
-                      child: IndexedStack(
+                      child: _AnimatedTabStage(
                         index: _selectedIndex,
                         children: [
                           QuickCollectTab(
@@ -509,44 +510,31 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                     ),
                   ],
                 ),
-                bottomNavigationBar: Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(top: BorderSide(color: AppColors.rule)),
-                  ),
-                  child: NavigationBar(
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: (index) {
-                      if (index != _selectedIndex) {
-                        unawaited(HapticFeedback.selectionClick());
-                        setState(() => _selectedIndex = index);
-                      }
-                    },
-                    destinations: [
-                      NavigationDestination(
-                        icon: const Icon(Icons.bolt_outlined),
-                        selectedIcon: const Icon(Icons.bolt_rounded),
-                        label: l10n.navCollect,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.receipt_long_outlined),
-                        selectedIcon: const Icon(Icons.receipt_long_rounded),
-                        label: l10n.navLedger,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.account_balance_wallet_outlined),
-                        selectedIcon: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                        ),
-                        label: l10n.navCash,
-                      ),
-                      NavigationDestination(
-                        icon: const Icon(Icons.menu_rounded),
-                        selectedIcon: const Icon(Icons.menu_open_rounded),
-                        label: l10n.navMore,
-                      ),
-                    ],
-                  ),
+                bottomNavigationBar: FloatingGlassDock(
+                  selectedIndex: _selectedIndex,
+                  onSelected: (index) {
+                    if (index != _selectedIndex) {
+                      setState(() => _selectedIndex = index);
+                    }
+                  },
+                  items: [
+                    FloatingDockItem(
+                      icon: LucideIcons.zap,
+                      label: l10n.navCollect,
+                    ),
+                    FloatingDockItem(
+                      icon: LucideIcons.bookOpen,
+                      label: l10n.navLedger,
+                    ),
+                    FloatingDockItem(
+                      icon: LucideIcons.wallet,
+                      label: l10n.navCash,
+                    ),
+                    FloatingDockItem(
+                      icon: LucideIcons.layoutGrid,
+                      label: l10n.navMore,
+                    ),
+                  ],
                 ),
               );
             },
@@ -581,10 +569,11 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
     final expiryLabel = WeekDateUtils.formatDmy(expDay);
     final isExpired = daysLeft < 0;
     final l10n = context.l10n;
-    final bg = isExpired ? AppColors.dangerSoft : AppColors.waitingSoft;
-    final border = isExpired ? AppColors.dangerBorder : AppColors.waitingBorder;
-    final fg = isExpired ? AppColors.dangerDark : AppColors.waitingDark;
-    final iconColor = isExpired ? AppColors.danger : AppColors.waiting;
+    final p = context.palette;
+    final bg = isExpired ? p.dangerSoft : p.waitingSoft;
+    final border = isExpired ? p.dangerBorder : p.waitingBorder;
+    final fg = isExpired ? p.dangerDark : p.waitingDark;
+    final iconColor = isExpired ? p.danger : p.waiting;
 
     return Container(
       width: double.infinity,
@@ -602,8 +591,8 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 1),
                 child: Icon(
-                  Icons.warning_amber_rounded,
-                  size: 18,
+                  LucideIcons.triangleAlert,
+                  size: 17,
                   color: iconColor,
                 ),
               ),
@@ -632,7 +621,7 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
                   padding: const EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 16, color: fg),
+                  child: Icon(LucideIcons.x, size: 15, color: fg),
                 ),
               ),
             ],
@@ -642,7 +631,7 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
             children: [
               FinRouteButton(
                 label: l10n.planRenewNow,
-                icon: Icons.chat_bubble_outline_rounded,
+                icon: LucideIcons.messageCircle,
                 compact: true,
                 onPressed: () => unawaited(
                   _openRenewWhatsApp(
@@ -670,6 +659,79 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Smooth state-preserving tab stage combining `IndexedStack` offstage
+/// preservation with a crisp fade + micro-slide entrance on tab switches.
+class _AnimatedTabStage extends StatefulWidget {
+  const _AnimatedTabStage({
+    required this.index,
+    required this.children,
+  });
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_AnimatedTabStage> createState() => _AnimatedTabStageState();
+}
+
+class _AnimatedTabStageState extends State<_AnimatedTabStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 210),
+      value: 1,
+    );
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    _opacity = Tween<double>(begin: 0.72, end: 1).animate(curved);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.016),
+      end: Offset.zero,
+    ).animate(curved);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedTabStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      unawaited(_controller.forward(from: 0));
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stack = IndexedStack(
+      index: widget.index,
+      children: widget.children,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return stack;
+
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(
+        position: _slide,
+        child: stack,
       ),
     );
   }
@@ -729,6 +791,7 @@ class _PeriodReminderBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final p = context.palette;
     final startLabel = periodDue.startDate != null
         ? WeekDateUtils.formatDmy(periodDue.startDate!)
         : '—';
@@ -736,9 +799,9 @@ class _PeriodReminderBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: const BoxDecoration(
-        color: AppColors.routeBlueSoft,
-        border: Border(bottom: BorderSide(color: AppColors.ruleStrong)),
+      decoration: BoxDecoration(
+        color: p.accentSoft,
+        border: Border(bottom: BorderSide(color: p.accentBorder)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,12 +809,12 @@ class _PeriodReminderBanner extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
                 child: Icon(
-                  Icons.event_available_rounded,
-                  size: 18,
-                  color: AppColors.routeBlue,
+                  LucideIcons.calendarDays,
+                  size: 17,
+                  color: p.accent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -762,7 +825,7 @@ class _PeriodReminderBanner extends StatelessWidget {
                     periodDue.openWeekCount,
                   ),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.routeBlueDark,
+                    color: p.accentDark,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -846,289 +909,1151 @@ class _MoreTab extends StatelessWidget {
     final periodCount = ledgerState.snapshot.periods.length;
     final villageCount = ledgerState.villages.length;
     final weekCount = ledgerState.openWeeks.length;
+    final recovery = kpis.totalPayable > 0
+        ? (kpis.totalCollections / kpis.totalPayable).clamp(0.0, 1.0)
+        : 0.0;
+    final recoveryPct = (recovery * 100).round();
 
+    final p = context.palette;
     return RefreshIndicator(
-      color: AppColors.routeBlue,
+      color: p.accent,
       onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
       child: ListView(
         key: const ValueKey('more_tab_list'),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 118),
         children: [
-          // Business Profile Card (tappable to edit lender details)
-          FinRouteCard(
-            onTap: onOpenLenderProfile,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.routeBlueSoft,
-                        borderRadius: BorderRadius.circular(12),
+          // 1. Flagship Obsidian Black & Brushed Champagne Gold Executive Pass
+          FinRoutePressScale(
+            child: FinRouteVaultCard(
+              gradient: AppColors.profileCardGradient,
+              accentGlow: AppColors.goldMid,
+              padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+              onTap: onOpenLenderProfile,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      // Embossed Obsidian & Brushed Gold Monogram Crest
+                      Container(
+                        width: 44,
+                        height: 44,
+                        padding: const EdgeInsets.all(1.2),
+                        decoration: BoxDecoration(
+                          gradient: AppColors.goldRimGradient,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.goldMid.withValues(alpha: 0.22),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF1F222B), Color(0xFF0E1016)],
+                            ),
+                            borderRadius: BorderRadius.circular(12.8),
+                          ),
+                          child: Text(
+                            _businessInitials(businessName),
+                            style: textTheme.titleMedium?.copyWith(
+                              color: AppColors.goldHighlight,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.storefront_rounded,
-                        color: AppColors.routeBlue,
-                        size: 22,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              businessName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 2.5),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    profile.lenderName.isNotEmpty
+                                        ? profile.lenderName
+                                        : (session?.email ?? ''),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.vaultMuted,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                if (profile.collectionDay
+                                    .trim()
+                                    .isNotEmpty) ...[
+                                  const SizedBox(width: 7),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.goldMid.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      borderRadius: AppRadii.badge,
+                                      border: Border.all(
+                                        color: AppColors.goldHighlight
+                                            .withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      profile.collectionDay.trim(),
+                                      style: textTheme.labelSmall?.copyWith(
+                                        fontSize: 10,
+                                        color: AppColors.goldHighlight,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.goldMid.withValues(alpha: 0.14),
+                          borderRadius: AppRadii.badge,
+                          border: Border.all(
+                            color: AppColors.goldHighlight.withValues(
+                              alpha: 0.42,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.pencil,
+                              size: 12,
+                              color: AppColors.goldHighlight,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.actionEdit,
+                              style: textTheme.labelSmall?.copyWith(
+                                fontSize: 11,
+                                color: AppColors.goldHighlight,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 13),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isTelugu ? 'రికవరీ పురోగతి' : 'Portfolio recovery',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.vaultMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.goldMid.withValues(alpha: 0.16),
+                          borderRadius: AppRadii.badge,
+                          border: Border.all(
+                            color: AppColors.goldHighlight.withValues(
+                              alpha: 0.42,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          '$recoveryPct%',
+                          style: AppTypography.amount(
+                            context,
+                            fontSize: 11,
+                            color: AppColors.goldHighlight,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  AnimatedProgressBar(
+                    value: recovery,
+                    height: 5.5,
+                    gradient: AppColors.goldBarGradient,
+                    trackColor: Colors.white.withValues(alpha: 0.10),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xA608090D),
+                      borderRadius: AppRadii.input,
+                      border: Border.all(
+                        color: AppColors.goldHighlight.withValues(alpha: 0.22),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    child: IntrinsicHeight(
+                      child: Row(
                         children: [
-                          Text(
-                            businessName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleMedium,
+                          Expanded(
+                            child: _RouteStatPill(
+                              label: l10n.kpiActiveLoans,
+                              value: '${kpis.activeCount}',
+                              onDark: true,
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            profile.lenderName.isNotEmpty
-                                ? profile.lenderName
-                                : (session?.email ?? ''),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall,
+                          VerticalDivider(
+                            width: 14,
+                            thickness: 1,
+                            color: AppColors.goldHighlight.withValues(
+                              alpha: 0.18,
+                            ),
+                          ),
+                          Expanded(
+                            child: _RouteStatPill(
+                              label: l10n.statusPaidOff,
+                              value: '${kpis.paidOffCount}',
+                              color: AppColors.vaultEmerald,
+                              onDark: true,
+                            ),
+                          ),
+                          VerticalDivider(
+                            width: 14,
+                            thickness: 1,
+                            color: AppColors.goldHighlight.withValues(
+                              alpha: 0.18,
+                            ),
+                          ),
+                          Expanded(
+                            child: _RouteStatPill(
+                              label: isTelugu ? 'గ్రామాలు' : 'Villages',
+                              value: '$villageCount',
+                              color: AppColors.goldHighlight,
+                              onDark: true,
+                            ),
+                          ),
+                          VerticalDivider(
+                            width: 14,
+                            thickness: 1,
+                            color: AppColors.goldHighlight.withValues(
+                              alpha: 0.18,
+                            ),
+                          ),
+                          Expanded(
+                            child: _RouteStatPill(
+                              label: isTelugu ? 'వారాలు' : 'Weeks',
+                              value: '$weekCount',
+                              onDark: true,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: AppColors.slate,
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // 2. Open-Canvas Circular Quick Actions (Revolut / Wise / Apple Pay signature)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _QuickCircleAction(
+                    icon: LucideIcons.userPlus,
+                    label: isTelugu ? 'కస్టమర్' : 'Customer',
+                    accent: p.accent,
+                    bg: p.accentSoft,
+                    onTap: onOpenAddCustomer,
+                  ),
                 ),
-                const SizedBox(height: 14),
-                const Divider(height: 1),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _RouteStatPill(
-                        label: l10n.kpiActiveLoans,
-                        value: '${kpis.activeCount}',
-                      ),
-                    ),
-                    Expanded(
-                      child: _RouteStatPill(
-                        label: l10n.statusPaidOff,
-                        value: '${kpis.paidOffCount}',
-                        color: AppColors.paidDark,
-                      ),
-                    ),
-                    Expanded(
-                      child: _RouteStatPill(
-                        label: isTelugu ? 'గ్రామాలు' : 'Villages',
-                        value: '$villageCount',
-                      ),
-                    ),
-                    Expanded(
-                      child: _RouteStatPill(
-                        label: isTelugu ? 'వారాలు' : 'Weeks',
-                        value: '$weekCount',
-                      ),
-                    ),
-                  ],
+                Expanded(
+                  child: _QuickCircleAction(
+                    icon: LucideIcons.mapPinPlus,
+                    label: isTelugu ? 'గ్రామం' : 'Village',
+                    accent: p.violet,
+                    bg: p.villageTint,
+                    onTap: onOpenAddVillage,
+                  ),
+                ),
+                Expanded(
+                  child: _QuickCircleAction(
+                    icon: LucideIcons.calendarPlus,
+                    label: l10n.actionAddWeek,
+                    accent: p.paid,
+                    bg: p.paidSoft,
+                    onTap: onOpenAddWeek,
+                  ),
+                ),
+                Expanded(
+                  child: _QuickCircleAction(
+                    icon: LucideIcons.refreshCw,
+                    label: l10n.actionSyncNow,
+                    accent: p.waiting,
+                    bg: p.waitingSoft,
+                    onTap: onRefreshCloud,
+                  ),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 14),
           _SectionLabel(
-            label: isTelugu ? 'రికార్డులు & నివేదికలు' : 'Records & history',
+            label: isTelugu ? 'రికార్డులు & ఆడిట్' : 'Records & audit',
           ),
-          const SizedBox(height: 8),
-          FinRouteCard(
-            padding: EdgeInsets.zero,
-            elevated: false,
-            child: Column(
-              children: [
-                _MoreTile(
-                  icon: Icons.inventory_2_outlined,
-                  label: l10n.navArchive,
-                  badgeCount: archiveCount > 0 ? archiveCount : null,
-                  onTap: () => unawaited(context.push(AppRoutes.archive)),
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.calendar_view_month_outlined,
-                  label: l10n.actionPeriods,
-                  badgeCount: periodCount > 0 ? periodCount : null,
-                  onTap: () => unawaited(context.push(AppRoutes.periods)),
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.history_rounded,
-                  label: l10n.actionHistory,
-                  onTap: () => unawaited(context.push(AppRoutes.history)),
-                ),
-              ],
-            ),
+          const SizedBox(height: 7),
+
+          // 3. Executive Ledger Statements Card (2-line hierarchy + live badges)
+          BlocBuilder<SyncCubit, SyncStatusSnapshot>(
+            builder: (context, sync) {
+              final hasSyncIssue = sync.failedCount > 0 || sync.authBlocked;
+              final syncPending = sync.pendingCount > 0;
+              return FinRouteGroupedCard(
+                dividerIndent: 64,
+                children: [
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.archive,
+                    title: l10n.navArchive,
+                    subtitle: isTelugu
+                        ? 'ముగిసిన, పునరుద్ధరించిన & తొలగించిన లోన్లు'
+                        : 'Completed, renewed & deleted loans',
+                    accent: p.violet,
+                    accentSoft: p.villageTint,
+                    pillText: archiveCount > 0 ? '$archiveCount' : null,
+                    onTap: () => unawaited(context.push(AppRoutes.archive)),
+                  ),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.calendarRange,
+                    title: l10n.actionPeriods,
+                    subtitle: isTelugu
+                        ? '4 నెలల సైకిల్స్, నగదు పుస్తకం & సవరణలు'
+                        : '4-month cycles, cash book & locks',
+                    accent: p.accent,
+                    accentSoft: p.accentSoft,
+                    pillText: periodCount > 0 ? '$periodCount' : null,
+                    onTap: () => unawaited(context.push(AppRoutes.periods)),
+                  ),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.history,
+                    title: l10n.actionHistory,
+                    subtitle: isTelugu
+                        ? 'మార్పులు & చెల్లింపుల లైవ్ ఆడిట్ ట్రైల్'
+                        : 'Live audit trail of edits & payments',
+                    accent: p.paid,
+                    accentSoft: p.paidSoft,
+                    onTap: () => unawaited(context.push(AppRoutes.history)),
+                  ),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.cloud,
+                    title: isTelugu
+                        ? 'సింక్ & ఆఫ్‌లైన్ క్యూ'
+                        : 'Sync & offline queue',
+                    subtitle: hasSyncIssue
+                        ? (isTelugu
+                              ? 'సమస్యను పరిశీలించి మళ్ళీ ప్రయత్నించండి'
+                              : 'Action required to finish syncing')
+                        : (syncPending
+                              ? (isTelugu
+                                    ? '${sync.pendingCount} మార్పులు అప్‌లోడ్ కావాల్సి ఉంది'
+                                    : '${sync.pendingCount} pending cloud updates')
+                              : (isTelugu
+                                    ? 'అన్ని మార్పులు సేవ్ అయ్యాయి'
+                                    : 'All changes saved to cloud')),
+                    accent: hasSyncIssue
+                        ? p.danger
+                        : (syncPending ? p.waiting : p.paid),
+                    accentSoft: hasSyncIssue
+                        ? p.dangerSoft
+                        : (syncPending ? p.waitingSoft : p.paidSoft),
+                    pillText: hasSyncIssue
+                        ? (isTelugu ? 'దోషం' : 'Issue')
+                        : (syncPending
+                              ? '${sync.pendingCount}'
+                              : (isTelugu ? 'సేవ్' : 'Synced')),
+                    pillColor: hasSyncIssue
+                        ? p.dangerDark
+                        : (syncPending ? p.waitingDark : p.paidDark),
+                    pillBg: hasSyncIssue
+                        ? p.dangerSoft
+                        : (syncPending ? p.waitingSoft : p.paidSoft),
+                    onTap: onOpenSyncQueue,
+                  ),
+                ],
+              );
+            },
           ),
 
-          const SizedBox(height: AppSpacing.lg),
-          _SectionLabel(label: isTelugu ? 'రూట్ నిర్వహణ' : 'Route setup'),
-          const SizedBox(height: 8),
-          FinRouteCard(
-            padding: EdgeInsets.zero,
-            elevated: false,
-            child: Column(
-              children: [
-                _MoreTile(
-                  icon: Icons.person_add_alt_1_outlined,
-                  label: l10n.actionAddCustomer,
-                  onTap: onOpenAddCustomer,
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.add_location_alt_outlined,
-                  label: l10n.actionAddVillage,
-                  onTap: onOpenAddVillage,
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.add_box_outlined,
-                  label: l10n.actionAddWeek,
-                  onTap: onOpenAddWeek,
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.date_range_outlined,
-                  label: isTelugu
-                      ? 'వారం 1 తేదీని మార్చండి'
-                      : 'Edit Week 1 date',
-                  onTap: onOpenEditWeekOneDate,
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.remove_circle_outline_rounded,
-                  label: l10n.actionDeleteWeek,
-                  onTap: onDeleteLatestWeek,
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.archive_outlined,
-                  label: l10n.actionArchiveRenew,
-                  onTap: onOpenBatchArchive,
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 20),
           _SectionLabel(
-            label: isTelugu ? 'ఎగుమతులు & బ్యాకప్' : 'Exports & backup',
+            label: isTelugu ? 'నివేదికలు & బ్యాకప్' : 'Reports & exports',
           ),
           const SizedBox(height: 8),
-          FinRouteCard(
-            padding: EdgeInsets.zero,
-            elevated: false,
-            child: Column(
-              children: [
-                _MoreTile(
-                  icon: Icons.picture_as_pdf_outlined,
-                  label: l10n.actionExportPdf,
-                  isBusy: busyExportKey == 'pdf',
-                  onTap: onExportPdf,
-                ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.table_view_outlined,
-                  label: l10n.actionExportCsv,
+
+          // 4. Asymmetric Editorial 1 + 2 Reports Deck (Featured PDF + CSV/JSON)
+          _FeaturedReportCard(
+            formatTag: 'PDF',
+            icon: LucideIcons.fileText,
+            title: l10n.actionExportPdf,
+            subtitle: isTelugu
+                ? 'ప్రింట్ చేయదగిన లెడ్జర్ & నగదు నివేదిక'
+                : 'Printable ledger & cash report',
+            accent: p.danger,
+            accentSoft: p.dangerSoft,
+            isBusy: busyExportKey == 'pdf',
+            onTap: onExportPdf,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _SecondaryReportCard(
+                  formatTag: 'CSV',
+                  icon: LucideIcons.fileSpreadsheet,
+                  title: l10n.actionExportCsv,
+                  subtitle: isTelugu ? 'స్ప్రెడ్‌షీట్ ఫైల్' : 'Excel & Sheets',
+                  accent: p.paid,
+                  accentSoft: p.paidSoft,
                   isBusy: busyExportKey == 'csv',
                   onTap: onExportCsv,
                 ),
-                const Divider(height: 1, indent: 52),
-                _MoreTile(
-                  icon: Icons.download_for_offline_outlined,
-                  label: l10n.actionMyData,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SecondaryReportCard(
+                  formatTag: 'JSON',
+                  icon: LucideIcons.download,
+                  title: l10n.actionMyData,
+                  subtitle: isTelugu ? 'పూర్తి బ్యాకప్' : 'Full route backup',
+                  accent: p.accent,
+                  accentSoft: p.accentSoft,
                   isBusy: busyExportKey == 'backup',
                   onTap: onExportBackup,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
-          const SizedBox(height: AppSpacing.lg),
-          _SectionLabel(label: isTelugu ? 'ఖాతా & సింక్' : 'Account & sync'),
+          const SizedBox(height: 20),
+          _SectionLabel(
+            label: isTelugu ? 'రూట్ నిర్వహణ' : 'Route tools',
+          ),
           const SizedBox(height: 8),
-          BlocBuilder<SyncCubit, SyncStatusSnapshot>(
-            builder: (context, sync) {
-              return FinRouteCard(
-                padding: EdgeInsets.zero,
-                elevated: false,
-                child: Column(
-                  children: [
-                    _MoreTile(
-                      icon: Icons.cloud_sync_outlined,
-                      label: isTelugu
-                          ? 'సింక్ & ఆఫ్‌లైన్ క్యూ'
-                          : 'Sync & offline queue',
-                      badgeCount: sync.pendingCount > 0
-                          ? sync.pendingCount
-                          : null,
-                      badgeDanger: sync.failedCount > 0 || sync.authBlocked,
-                      onTap: onOpenSyncQueue,
-                    ),
-                    const Divider(height: 1, indent: 52),
-                    _MoreTile(
-                      icon: Icons.refresh_rounded,
-                      label: l10n.actionSyncNow,
-                      onTap: onRefreshCloud,
-                    ),
-                    const Divider(height: 1, indent: 52),
-                    _MoreTile(
-                      icon: Icons.menu_book_outlined,
-                      label: l10n.actionGuide,
-                      onTap: onOpenGuide,
-                    ),
-                    const Divider(height: 1, indent: 52),
-                    _MoreTile(
-                      icon: Icons.storefront_outlined,
-                      label: l10n.actionLenderDetails,
-                      onTap: onOpenLenderProfile,
-                    ),
-                    if (onChangePassword != null) ...[
-                      const Divider(height: 1, indent: 52),
-                      _MoreTile(
-                        icon: Icons.key_rounded,
-                        label: l10n.actionPassword,
-                        onTap: onChangePassword!,
-                      ),
-                    ],
-                    if (kDebugMode) ...[
-                      const Divider(height: 1, indent: 52),
-                      _MoreTile(
-                        icon: Icons.palette_outlined,
-                        label: l10n.debugWidgetGallery,
-                        onTap: () =>
-                            unawaited(context.push(AppRoutes.debugGallery)),
-                      ),
-                    ],
-                    const Divider(height: 1, indent: 52),
-                    _MoreTile(
-                      icon: Icons.logout_rounded,
-                      label: l10n.navLogout,
-                      destructive: true,
-                      onTap: onSignOut,
-                    ),
-                  ],
+
+          // 5. Compact Route Controls Card
+          FinRouteGroupedCard(
+            dividerIndent: 64,
+            children: [
+              _ExecutiveRowTile(
+                icon: LucideIcons.calendarDays,
+                title: isTelugu ? 'వారం 1 తేదీని మార్చండి' : 'Edit Week 1 date',
+                subtitle: isTelugu
+                    ? 'అన్ని వారపు తేదీలను +7 రోజులతో అప్‌డేట్ చేస్తుంది'
+                    : 'Recalculate all weekly dates by +7 days',
+                accent: p.waiting,
+                accentSoft: p.waitingSoft,
+                onTap: onOpenEditWeekOneDate,
+              ),
+              _ExecutiveRowTile(
+                icon: LucideIcons.refreshCw,
+                title: l10n.actionArchiveRenew,
+                subtitle: isTelugu
+                    ? 'చెల్లించిన లోన్లను ఒకేసారి ఆర్కైవ్ లేదా పునరుద్ధరించండి'
+                    : 'Batch archive or renew paid-off borrowers',
+                accent: p.violet,
+                accentSoft: p.villageTint,
+                onTap: onOpenBatchArchive,
+              ),
+              _ExecutiveRowTile(
+                icon: LucideIcons.calendarMinus,
+                title: l10n.actionDeleteWeek,
+                subtitle: isTelugu
+                    ? 'చివరి వారపు కాలమ్‌ను తొలగించండి'
+                    : 'Remove the most recent week column',
+                accent: p.danger,
+                accentSoft: p.dangerSoft,
+                destructiveTitle: true,
+                onTap: onDeleteLatestWeek,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+          _SectionLabel(
+            label: isTelugu ? 'ప్రాధాన్యతలు & ఖాతా' : 'Preferences & account',
+          ),
+          const SizedBox(height: 8),
+
+          // 6. Unified Preferences & Account Card
+          FinRouteGroupedCard(
+            dividerIndent: 64,
+            children: [
+              _InlineThemeRow(isTelugu: isTelugu),
+              _ExecutiveRowTile(
+                icon: LucideIcons.store,
+                title: l10n.actionLenderDetails,
+                subtitle: isTelugu
+                    ? 'వ్యాపారం పేరు, ఆపరేటర్ & వసూలు రోజు'
+                    : 'Business name, operator & collection day',
+                accent: p.accent,
+                accentSoft: p.accentSoft,
+                onTap: onOpenLenderProfile,
+              ),
+              _ExecutiveRowTile(
+                icon: LucideIcons.bookOpen,
+                title: l10n.actionGuide,
+                subtitle: isTelugu
+                    ? 'త్వరిత గైడ్ & స్వైప్ షార్ట్‌కట్‌లు'
+                    : 'Quick walkthrough & gesture shortcuts',
+                accent: p.violet,
+                accentSoft: p.villageTint,
+                onTap: onOpenGuide,
+              ),
+              if (onChangePassword != null)
+                _ExecutiveRowTile(
+                  icon: LucideIcons.keyRound,
+                  title: l10n.actionPassword,
+                  subtitle: isTelugu
+                      ? 'మీ లాగిన్ పాస్‌వర్డ్‌ను మార్చండి'
+                      : 'Update operator sign-in password',
+                  accent: p.waiting,
+                  accentSoft: p.waitingSoft,
+                  onTap: onChangePassword!,
                 ),
-              );
-            },
+              if (kDebugMode)
+                _ExecutiveRowTile(
+                  icon: LucideIcons.palette,
+                  title: l10n.debugWidgetGallery,
+                  subtitle: 'Component & theme showcase',
+                  accent: p.accent,
+                  accentSoft: p.accentSoft,
+                  onTap: () => unawaited(context.push(AppRoutes.debugGallery)),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+          // 7. Clean Subtle Crimson Sign-Out Capsule
+          FinRoutePressScale(
+            child: Material(
+              color: p.dangerSoft,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadii.card,
+                side: BorderSide(color: p.dangerBorder),
+              ),
+              child: InkWell(
+                onTap: onSignOut,
+                borderRadius: AppRadii.card,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(LucideIcons.logOut, size: 16, color: p.danger),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.navLogout,
+                        style: textTheme.labelLarge?.copyWith(
+                          color: p.danger,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: Text(
+              l10n.appTitle,
+              style: textTheme.labelSmall?.copyWith(
+                fontSize: 11,
+                color: p.slateMuted,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Airy open-canvas circular quick action button (Revolut / Wise / Apple Pay style).
+class _QuickCircleAction extends StatelessWidget {
+  const _QuickCircleAction({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.bg,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final Color bg;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return FinRoutePressScale(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: p.rule),
+                  boxShadow: p.cardShadow,
+                ),
+                child: Center(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: bg,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 17, color: accent),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 11,
+                  color: p.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Spacious 2-line executive statement/settings row with jewel icon badge,
+/// subtitle description, and optional live pill status indicator.
+class _ExecutiveRowTile extends StatelessWidget {
+  const _ExecutiveRowTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.accentSoft,
+    required this.onTap,
+    this.pillText,
+    this.pillColor,
+    this.pillBg,
+    this.destructiveTitle = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final Color accentSoft;
+  final VoidCallback onTap;
+  final String? pillText;
+  final Color? pillColor;
+  final Color? pillBg;
+  final bool destructiveTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      splashColor: accent.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            FinRouteIconBadge(
+              icon: icon,
+              color: accent,
+              backgroundColor: accentSoft,
+              iconSize: 17.5,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      color: destructiveTitle ? p.danger : p.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      fontSize: 11.5,
+                      color: p.slateMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (pillText != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: pillBg ?? accentSoft,
+                  borderRadius: AppRadii.badge,
+                  border: Border.all(
+                    color: (pillColor ?? accent).withValues(alpha: 0.24),
+                  ),
+                ),
+                child: Text(
+                  pillText!,
+                  style: AppTypography.amount(
+                    context,
+                    fontSize: 11,
+                    color: pillColor ?? accent,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: 6),
+            Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: p.slateMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width featured export statement banner (top of the asymmetric 1 + 2 deck).
+class _FeaturedReportCard extends StatelessWidget {
+  const _FeaturedReportCard({
+    required this.formatTag,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.accentSoft,
+    required this.isBusy,
+    required this.onTap,
+  });
+
+  final String formatTag;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final Color accentSoft;
+  final bool isBusy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return FinRoutePressScale(
+      child: Container(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: AppRadii.card,
+          border: Border.all(color: p.rule),
+          boxShadow: p.cardShadow,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: isBusy ? null : onTap,
+            borderRadius: AppRadii.card,
+            splashColor: accent.withValues(alpha: 0.08),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  FinRouteIconBadge(
+                    icon: icon,
+                    color: accent,
+                    backgroundColor: accentSoft,
+                    size: 42,
+                    iconSize: 19,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontSize: 14,
+                                  color: p.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: accentSoft,
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: accent.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Text(
+                                formatTag,
+                                style: AppTypography.amount(
+                                  context,
+                                  fontSize: 9.5,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2.5),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            fontSize: 11.5,
+                            color: p.slateMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: accentSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: isBusy
+                          ? SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: accent,
+                              ),
+                            )
+                          : Icon(
+                              LucideIcons.arrowDownToLine,
+                              size: 16,
+                              color: accent,
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Secondary statement card in the 1 + 2 editorial Reports deck.
+class _SecondaryReportCard extends StatelessWidget {
+  const _SecondaryReportCard({
+    required this.formatTag,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.accentSoft,
+    required this.isBusy,
+    required this.onTap,
+  });
+
+  final String formatTag;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final Color accentSoft;
+  final bool isBusy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return FinRoutePressScale(
+      child: Container(
+        height: 114,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: AppRadii.card,
+          border: Border.all(color: p.rule),
+          boxShadow: p.cardShadow,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: isBusy ? null : onTap,
+            borderRadius: AppRadii.card,
+            splashColor: accent.withValues(alpha: 0.08),
+            child: Padding(
+              padding: const EdgeInsets.all(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentSoft,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Text(
+                          formatTag,
+                          style: AppTypography.amount(
+                            context,
+                            fontSize: 10,
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (isBusy)
+                        SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: accent,
+                          ),
+                        )
+                      else
+                        Icon(icon, size: 16, color: accent),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontSize: 12.5,
+                      height: 1.2,
+                      color: p.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: 10.5,
+                      color: p.slateMuted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Inline Theme selector row fused cleanly inside the Preferences sheet.
+class _InlineThemeRow extends StatelessWidget {
+  const _InlineThemeRow({required this.isTelugu});
+
+  final bool isTelugu;
+
+  @override
+  Widget build(BuildContext context) {
+    ThemeCubit? themeCubit;
+    try {
+      themeCubit = context.watch<ThemeCubit>();
+    } on Object {
+      themeCubit = null;
+    }
+    if (themeCubit == null) return const SizedBox.shrink();
+
+    final p = context.palette;
+    final isDark = themeCubit.isDark;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        children: [
+          FinRouteIconBadge(
+            icon: isDark ? LucideIcons.moon : LucideIcons.sun,
+            color: isDark ? AppColors.champagneLight : p.accent,
+            backgroundColor: isDark ? p.waitingSoft : p.accentSoft,
+            iconSize: 17.5,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isTelugu ? 'యాప్ థీమ్' : 'Theme',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    color: p.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isDark
+                      ? (isTelugu ? 'అబ్సిడియన్ డార్క్' : 'Obsidian Dark')
+                      : (isTelugu ? 'ప్లాటినం లైట్' : 'Platinum Light'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: p.slateMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FinRouteSegmentedControl<ThemeMode>(
+            height: 34,
+            selectedValue: isDark ? ThemeMode.dark : ThemeMode.light,
+            onChanged: (mode) => unawaited(themeCubit!.setThemeMode(mode)),
+            options: [
+              FinRouteSegmentOption<ThemeMode>(
+                value: ThemeMode.light,
+                label: isTelugu ? 'లైట్' : 'Light',
+                icon: LucideIcons.sun,
+              ),
+              FinRouteSegmentOption<ThemeMode>(
+                value: ThemeMode.dark,
+                label: isTelugu ? 'డార్క్' : 'Dark',
+                icon: LucideIcons.moon,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _businessInitials(String raw) {
+  final parts = raw
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return 'FR';
+  if (parts.length == 1) {
+    final chars = parts.first.characters;
+    return chars.take(2).toString().toUpperCase();
+  }
+  return '${parts[0].characters.first}${parts[1].characters.first}'
+      .toUpperCase();
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -1138,13 +2063,15 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.only(left: 2),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: AppColors.slate,
-          fontWeight: FontWeight.w600,
+          color: p.inkSecondary,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.1,
         ),
       ),
     );
@@ -1156,120 +2083,42 @@ class _RouteStatPill extends StatelessWidget {
     required this.label,
     required this.value,
     this.color,
+    this.onDark = false,
   });
 
   final String label;
   final String value;
   final Color? color;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           value,
-          style: AppTypography.amount(context, color: color ?? AppColors.ink),
+          style: AppTypography.amount(
+            context,
+            fontSize: 15,
+            color: color ?? (onDark ? Colors.white : p.ink),
+          ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelSmall,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 10.5,
+              color: onDark ? AppColors.vaultMuted : p.slate,
+            ),
+          ),
         ),
       ],
-    );
-  }
-}
-
-class _MoreTile extends StatelessWidget {
-  const _MoreTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.badgeCount,
-    this.badgeDanger = false,
-    this.isBusy = false,
-    this.destructive = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final int? badgeCount;
-  final bool badgeDanger;
-  final bool isBusy;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = destructive ? AppColors.danger : AppColors.ink;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: destructive ? AppColors.dangerSoft : AppColors.paper,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: destructive ? AppColors.danger : AppColors.inkSecondary,
-        ),
-      ),
-      title: Text(
-        label,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      trailing: isBusy
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (badgeCount != null) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeDanger
-                          ? AppColors.dangerSoft
-                          : AppColors.routeBlueSoft,
-                      borderRadius: AppRadii.badge,
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: AppTypography.amount(
-                        context,
-                        fontSize: 11.5,
-                        color: badgeDanger
-                            ? AppColors.dangerDark
-                            : AppColors.routeBlueDark,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                if (!destructive)
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 19,
-                    color: AppColors.slateMuted,
-                  ),
-              ],
-            ),
-      onTap: isBusy ? null : onTap,
     );
   }
 }

@@ -4,11 +4,11 @@ import 'package:finroute_collect/core/di/injection.dart';
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/storage/app_preferences.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
-import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:finroute_collect/features/tour/domain/tour_data.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bilingual 8-chapter look-only Guided Tour picker and interactive step reader.
 class GuidedTourSheet extends StatefulWidget {
@@ -132,33 +132,24 @@ class _GuidedTourSheetState extends State<GuidedTourSheet> {
         const SizedBox(height: 12),
         FinRouteButton(
           label: isTelugu ? 'పూర్తి గైడ్ ప్రారంభించండి' : 'Start full guide',
-          icon: Icons.play_arrow_rounded,
+          icon: LucideIcons.play,
           expand: true,
           onPressed: () => _openChapter(GuidedTourCatalog.chapters.first),
         ),
         const SizedBox(height: 14),
-        Material(
-          color: AppColors.paper,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.card,
-            side: const BorderSide(color: AppColors.rule),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (var i = 0; i < total; i++) ...[
-                if (i > 0) const Divider(height: 1),
-                _ChapterTile(
-                  chapter: GuidedTourCatalog.chapters[i],
-                  done: _doneChapters.contains(
-                    GuidedTourCatalog.chapters[i].id,
-                  ),
-                  isTelugu: isTelugu,
-                  onTap: () => _openChapter(GuidedTourCatalog.chapters[i]),
+        FinRouteGroupedCard(
+          dividerIndent: 64,
+          children: [
+            for (var i = 0; i < total; i++)
+              _ChapterTile(
+                chapter: GuidedTourCatalog.chapters[i],
+                done: _doneChapters.contains(
+                  GuidedTourCatalog.chapters[i].id,
                 ),
-              ],
-            ],
-          ),
+                isTelugu: isTelugu,
+                onTap: () => _openChapter(GuidedTourCatalog.chapters[i]),
+              ),
+          ],
         ),
       ],
     );
@@ -184,7 +175,7 @@ class _GuidedTourSheetState extends State<GuidedTourSheet> {
           children: [
             TextButton.icon(
               onPressed: () => setState(() => _activeChapter = null),
-              icon: const Icon(Icons.list_rounded, size: 17),
+              icon: const Icon(LucideIcons.list, size: 15),
               label: Text(isTelugu ? 'అధ్యాయాలు' : 'Chapters'),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -204,45 +195,27 @@ class _GuidedTourSheetState extends State<GuidedTourSheet> {
           ],
         ),
         const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: AppRadii.badge,
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 4,
-            backgroundColor: AppColors.rule,
-            valueColor: const AlwaysStoppedAnimation<Color>(
-              AppColors.routeBlue,
-            ),
-          ),
+        AnimatedProgressBar(
+          value: progress,
+          fillColor: AppColors.heritageEmerald,
         ),
         const SizedBox(height: AppSpacing.lg),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: Container(
+          duration: const Duration(milliseconds: 220),
+          child: FinRouteCard(
             key: ValueKey<String>('${chapter.id}_$_stepIndex'),
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.paper,
-              borderRadius: AppRadii.card,
-              border: Border.all(color: AppColors.rule),
-            ),
+            backgroundColor: context.palette.surfaceInput,
+            elevated: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.routeBlueSoft,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: Icon(
-                        step.icon,
-                        color: AppColors.routeBlue,
-                        size: 21,
-                      ),
+                    FinRouteIconBadge(
+                      icon: step.icon,
+                      size: 42,
+                      iconSize: 21,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -253,7 +226,7 @@ class _GuidedTourSheetState extends State<GuidedTourSheet> {
                             chapter.title(isTelugu: isTelugu),
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(
-                                  color: AppColors.routeBlueDark,
+                                  color: AppColors.heritageEmerald,
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
@@ -330,18 +303,14 @@ class _ChapterTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: done ? AppColors.paidSoft : AppColors.surface,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Icon(
-          done ? Icons.check_rounded : chapter.icon,
-          size: 18,
-          color: done ? AppColors.paid : AppColors.inkSecondary,
-        ),
+      leading: FinRouteIconBadge(
+        icon: done ? LucideIcons.check : chapter.icon,
+        color: done ? context.palette.paid : context.palette.accent,
+        backgroundColor: done
+            ? context.palette.paidSoft
+            : context.palette.accentSoft,
+        size: 36,
+        iconSize: 17,
       ),
       title: Text(
         chapter.title(isTelugu: isTelugu),
@@ -356,8 +325,8 @@ class _ChapterTile extends StatelessWidget {
         style: Theme.of(context).textTheme.labelSmall,
       ),
       trailing: const Icon(
-        Icons.chevron_right_rounded,
-        size: 19,
+        LucideIcons.chevronRight,
+        size: 16,
         color: AppColors.slateMuted,
       ),
       onTap: onTap,

@@ -6,6 +6,7 @@ import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Compact WhatsApp lead inquiry sheet mirroring the FinRoute web contact form
@@ -212,7 +213,7 @@ class _WhatsAppInquirySheetState extends State<WhatsAppInquirySheet> {
           const SizedBox(height: AppSpacing.lg),
           FinRouteButton(
             label: isTelugu ? 'WhatsApp లో పంపండి' : 'Send on WhatsApp',
-            icon: Icons.chat_rounded,
+            icon: LucideIcons.messageCircle,
             expand: true,
             onPressed: () => unawaited(_submit()),
           ),

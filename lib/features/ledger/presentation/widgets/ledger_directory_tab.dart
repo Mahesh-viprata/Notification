@@ -14,6 +14,8 @@ import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_state.
 import 'package:finroute_collect/features/ledger/presentation/widgets/route_management_sheets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -202,9 +204,9 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                             CurrencyFormatter.formatInr(prevAmt),
                           ),
                         ),
-                        backgroundColor: AppColors.routeBlueSoft,
-                        labelStyle: const TextStyle(
-                          color: AppColors.routeBlueDark,
+                        backgroundColor: context.palette.accentSoft,
+                        labelStyle: TextStyle(
+                          color: context.palette.accentDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -217,9 +219,9 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                             CurrencyFormatter.formatInr(clearAmt),
                           ),
                         ),
-                        backgroundColor: AppColors.paidSoft,
-                        labelStyle: const TextStyle(
-                          color: AppColors.paidDark,
+                        backgroundColor: context.palette.paidSoft,
+                        labelStyle: TextStyle(
+                          color: context.palette.paidDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -290,7 +292,7 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
               Expanded(
                 child: filtered.isEmpty
                     ? RefreshIndicator(
-                        color: AppColors.routeBlue,
+                        color: context.palette.accent,
                         onRefresh: () =>
                             context.read<LedgerCubit>().refreshFromCloud(),
                         child: CustomScrollView(
@@ -299,7 +301,7 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                             SliverFillRemaining(
                               hasScrollBody: false,
                               child: AppEmptyState(
-                                icon: Icons.people_outline_rounded,
+                                icon: LucideIcons.bookOpen,
                                 title: l10n.tableNoCustomersFound,
                                 description: isTelugu
                                     ? 'కొత్త కస్టమర్‌ను చేర్చండి లేదా ఫిల్టర్ మార్చండి.'
@@ -388,125 +390,153 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
             flatEntries.add(_DirectorySectionItem(sec, collapsed: collapsed));
           }
           if (!collapsed) {
-            for (final c in sec.customers) {
-              flatEntries.add(_DirectoryCustomerItem(c));
+            for (var i = 0; i < sec.customers.length; i++) {
+              flatEntries.add(
+                _DirectoryCustomerItem(
+                  sec.customers[i],
+                  isFirstInGroup: i == 0,
+                  isLastInGroup: i == sec.customers.length - 1,
+                ),
+              );
             }
           }
         }
 
         return RefreshIndicator(
-          color: AppColors.routeBlue,
+          color: context.palette.accent,
           onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
-          child: CustomScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // Ruled KPI Summary Panel
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                  child: RuledSummaryPanel(
-                    originalCapital: kpis.originalCapital,
-                    totalPayable: kpis.totalPayable,
-                    totalCollections: kpis.totalCollections,
-                    balanceDue: kpis.balanceDue,
-                    netCashInHand: kpis.netCashInHand,
+          child: SlidableAutoCloseBehavior(
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // Ruled KPI Summary Panel with integrated Active / Paid Off counts
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: RuledSummaryPanel(
+                      originalCapital: kpis.originalCapital,
+                      totalPayable: kpis.totalPayable,
+                      totalCollections: kpis.totalCollections,
+                      balanceDue: kpis.balanceDue,
+                      netCashInHand: kpis.netCashInHand,
+                      activeCount: kpis.activeCount,
+                      paidOffCount: kpis.paidOffCount,
+                    ),
                   ),
                 ),
-              ),
 
-              // Quick Actions Ribbon (1-tap access to ALL web toolbar tools)
-              SliverToBoxAdapter(
-                child: _buildQuickActionsStrip(context, state),
-              ),
-
-              // Controls & filters (Cards/Table, Archive pill, Search, Status, Villages)
-              SliverToBoxAdapter(
-                child: _buildControlsBar(context, state, villages),
-              ),
-
-              if (flatEntries.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: AppEmptyState(
-                    icon: Icons.people_outline_rounded,
-                    title: l10n.tableNoCustomersFound,
-                    description: isTelugu
-                        ? 'కొత్త కస్టమర్‌ను చేర్చండి లేదా ఫిల్టర్ మార్చండి.'
-                        : 'Add your first borrower or adjust your search filters.',
-                    actionLabel: l10n.actionAddCustomer,
-                    onAction: () => widget.onOpenAddCustomer(),
+                // Interactive Weekly Collection Trend Chart
+                if (state.openReconciliation.computedWeeks.length >= 2)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      child: WeeklyCollectionTrendCard(
+                        weeks: state.openReconciliation.computedWeeks,
+                        title: isTelugu
+                            ? 'వారపు వసూళ్ల ధోరణి'
+                            : 'Weekly collections',
+                        subtitle: isTelugu
+                            ? 'వివరాలు చూడటానికి నొక్కండి'
+                            : 'Tap any week to inspect',
+                      ),
+                    ),
                   ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                  sliver: SliverList.builder(
-                    itemCount: flatEntries.length,
-                    itemBuilder: (context, idx) {
-                      final item = flatEntries[idx];
-                      if (item is _DirectorySectionItem) {
-                        final divider = item.section.rowId != null
-                            ? dividerByRowId[item.section.rowId!]
-                            : null;
-                        return _CollapsibleVillageHeader(
-                          section: item.section,
-                          collapsed: item.collapsed,
-                          onToggle: () {
-                            setState(() {
-                              if (item.collapsed) {
-                                _collapsedVillages.remove(item.section.id);
-                              } else {
-                                _collapsedVillages.add(item.section.id);
-                              }
-                            });
-                          },
-                          onAddHere: item.section.rowId != null
-                              ? () => widget.onOpenAddCustomer(
-                                  villageRowId: item.section.rowId,
-                                  villageName: item.section.name,
-                                )
-                              : null,
-                          onRename: divider != null
-                              ? () => unawaited(
-                                  RenameVillageSheet.show(
-                                    context,
-                                    dividerRowId: divider.rowId,
-                                    currentName: item.section.name,
-                                  ),
-                                )
-                              : null,
-                          onMoveUp: divider != null
-                              ? () => unawaited(
-                                  context.read<LedgerCubit>().moveRow(
-                                    rowId: divider.rowId,
-                                    delta: -1,
-                                  ),
-                                )
-                              : null,
-                          onMoveDown: divider != null
-                              ? () => unawaited(
-                                  context.read<LedgerCubit>().moveRow(
-                                    rowId: divider.rowId,
-                                    delta: 1,
-                                  ),
-                                )
-                              : null,
-                          onDelete: divider != null
-                              ? () => unawaited(
-                                  _confirmDeleteVillage(context, divider),
-                                )
-                              : null,
-                        );
-                      }
-                      final cust = (item as _DirectoryCustomerItem).customer;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _BorrowerDirectoryCard(
+
+                // Quick Actions Ribbon (1-tap access to ALL web toolbar tools)
+                SliverToBoxAdapter(
+                  child: _buildQuickActionsStrip(context, state),
+                ),
+
+                // Controls & filters (Cards/Table, Archive pill, Search, Status, Villages)
+                SliverToBoxAdapter(
+                  child: _buildControlsBar(context, state, villages),
+                ),
+
+                if (flatEntries.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: AppEmptyState(
+                      icon: LucideIcons.bookOpen,
+                      title: l10n.tableNoCustomersFound,
+                      description: isTelugu
+                          ? 'కొత్త కస్టమర్‌ను చేర్చండి లేదా ఫిల్టర్ మార్చండి.'
+                          : 'Add your first borrower or adjust your search filters.',
+                      actionLabel: l10n.actionAddCustomer,
+                      onAction: () => widget.onOpenAddCustomer(),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 114),
+                    sliver: SliverList.builder(
+                      itemCount: flatEntries.length,
+                      itemBuilder: (context, idx) {
+                        final item = flatEntries[idx];
+                        if (item is _DirectorySectionItem) {
+                          final divider = item.section.rowId != null
+                              ? dividerByRowId[item.section.rowId!]
+                              : null;
+                          return _CollapsibleVillageHeader(
+                            section: item.section,
+                            collapsed: item.collapsed,
+                            onToggle: () {
+                              setState(() {
+                                if (item.collapsed) {
+                                  _collapsedVillages.remove(item.section.id);
+                                } else {
+                                  _collapsedVillages.add(item.section.id);
+                                }
+                              });
+                            },
+                            onAddHere: item.section.rowId != null
+                                ? () => widget.onOpenAddCustomer(
+                                    villageRowId: item.section.rowId,
+                                    villageName: item.section.name,
+                                  )
+                                : null,
+                            onRename: divider != null
+                                ? () => unawaited(
+                                    RenameVillageSheet.show(
+                                      context,
+                                      dividerRowId: divider.rowId,
+                                      currentName: item.section.name,
+                                    ),
+                                  )
+                                : null,
+                            onMoveUp: divider != null
+                                ? () => unawaited(
+                                    context.read<LedgerCubit>().moveRow(
+                                      rowId: divider.rowId,
+                                      delta: -1,
+                                    ),
+                                  )
+                                : null,
+                            onMoveDown: divider != null
+                                ? () => unawaited(
+                                    context.read<LedgerCubit>().moveRow(
+                                      rowId: divider.rowId,
+                                      delta: 1,
+                                    ),
+                                  )
+                                : null,
+                            onDelete: divider != null
+                                ? () => unawaited(
+                                    _confirmDeleteVillage(context, divider),
+                                  )
+                                : null,
+                          );
+                        }
+                        final custItem = item as _DirectoryCustomerItem;
+                        final cust = custItem.customer;
+                        return _BorrowerDirectoryRow(
                           customer: cust,
                           openWeeks: openWeeks,
                           reorderMode: state.reorderMode,
+                          isFirstInGroup: custItem.isFirstInGroup,
+                          isLastInGroup: custItem.isLastInGroup,
                           onTap: () => widget.onOpenCustomerSheet(cust),
+                          onEdit: () => widget.onOpenEditCustomer(cust),
                           onCall: PhoneFormatter.hasDialablePhone(cust.phone)
                               ? () => unawaited(
                                   _callCustomer(context, cust.phone),
@@ -533,12 +563,12 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                               visibleRowIds: visibleBorrowerRowIds,
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -556,85 +586,85 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
     final busy = widget.busyExportKey;
 
     return Padding(
-      padding: EdgeInsets.only(top: compact ? 10 : 0, bottom: 10),
+      padding: EdgeInsets.only(top: compact ? 6 : 0, bottom: 6),
       child: SizedBox(
-        height: 36,
+        height: 44,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           children: [
             _QuickActionChip(
-              icon: Icons.person_add_alt_1_rounded,
+              icon: LucideIcons.userPlus,
               label: isTelugu ? 'కస్టమర్' : 'Add customer',
               primary: true,
               onTap: () => widget.onOpenAddCustomer(),
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.add_box_outlined,
+              icon: LucideIcons.calendarPlus,
               label: l10n.actionAddWeek,
               onTap: widget.onOpenAddWeek,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.add_location_alt_outlined,
+              icon: LucideIcons.mapPinPlus,
               label: l10n.actionAddVillage,
               onTap: widget.onOpenAddVillage,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.inventory_2_outlined,
+              icon: LucideIcons.archive,
               label: '${isTelugu ? 'ఆర్కైవ్' : 'Archive'} ($archiveCount)',
               onTap: widget.onOpenArchive,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.autorenew_rounded,
+              icon: LucideIcons.refreshCw,
               label: l10n.actionArchiveRenew,
               onTap: widget.onOpenBatchArchive,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.history_rounded,
+              icon: LucideIcons.history,
               label: l10n.actionHistory,
               onTap: widget.onOpenHistory,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.calendar_view_month_outlined,
+              icon: LucideIcons.calendarRange,
               label: l10n.actionPeriods,
               onTap: widget.onOpenPeriods,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.picture_as_pdf_outlined,
+              icon: LucideIcons.fileText,
               label: 'PDF',
               busy: busy == 'pdf',
               onTap: widget.onExportPdf,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.table_view_outlined,
+              icon: LucideIcons.fileSpreadsheet,
               label: 'CSV',
               busy: busy == 'csv',
               onTap: widget.onExportCsv,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.download_for_offline_outlined,
+              icon: LucideIcons.download,
               label: isTelugu ? 'బ్యాకప్' : 'My data',
               busy: busy == 'backup',
               onTap: widget.onExportBackup,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.storefront_outlined,
+              icon: LucideIcons.store,
               label: l10n.actionLenderDetails,
               onTap: widget.onOpenLenderProfile,
             ),
             const SizedBox(width: 8),
             _QuickActionChip(
-              icon: Icons.menu_book_outlined,
+              icon: LucideIcons.bookOpen,
               label: l10n.actionGuide,
               onTap: widget.onOpenGuide,
             ),
@@ -654,144 +684,108 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
     final isMatrix = state.ledgerViewMode == LedgerViewMode.matrix;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                // Cards / Full Table segmented switch (scrolls safely if ultra-narrow)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width - 32,
-                  ),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Container(
-                      height: 38,
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
-                        borderRadius: AppRadii.button,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _ModeTab(
-                            label: isTelugu ? 'కార్డులు' : 'Cards',
-                            icon: Icons.view_agenda_outlined,
-                            selected: !isMatrix,
-                            onTap: () => context
-                                .read<LedgerCubit>()
-                                .setLedgerViewMode(LedgerViewMode.cards),
-                          ),
-                          _ModeTab(
-                            label: isTelugu ? 'పూర్తి పట్టిక' : 'Full table',
-                            icon: Icons.grid_on_rounded,
-                            selected: isMatrix,
-                            onTap: () => context
-                                .read<LedgerCubit>()
-                                .setLedgerViewMode(LedgerViewMode.matrix),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (!isMatrix)
-                  IconButton(
-                    onPressed: () =>
-                        context.read<LedgerCubit>().toggleReorderMode(),
-                    icon: Icon(
-                      Icons.swap_vert_rounded,
-                      size: 20,
-                      color: state.reorderMode
-                          ? AppColors.routeBlue
-                          : AppColors.slate,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: state.reorderMode
-                          ? AppColors.routeBlueSoft
-                          : AppColors.surface,
-                      side: BorderSide(
-                        color: state.reorderMode
-                            ? AppColors.routeBlue
-                            : AppColors.rule,
-                      ),
-                      minimumSize: const Size(38, 38),
-                    ),
-                    tooltip: isTelugu ? 'క్రమం మార్చు' : 'Reorder route',
-                  ),
-                // Active count summary badge matching Web's Weekly Tracker (98)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.paper,
-                    borderRadius: AppRadii.badge,
-                    border: Border.all(color: AppColors.rule),
-                  ),
-                  child: Text(
-                    '${state.kpis.activeCount} ${l10n.statusActive}  ${state.kpis.paidOffCount} ${l10n.statusPaidOff}',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.inkSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
+          // Unified Command Toolbar: Cards/Full table + Reorder + Status Filter
           Row(
             children: [
               Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: TextField(
-                    controller: _searchCtrl,
-                    onChanged: (v) =>
-                        context.read<LedgerCubit>().setSearchQuery(v),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    decoration: InputDecoration(
-                      hintText: l10n.toolbarSearchPlaceholder,
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 19,
-                        color: AppColors.slate,
-                      ),
-                      suffixIcon: state.searchQuery.isNotEmpty
-                          ? IconButton(
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                context.read<LedgerCubit>().setSearchQuery('');
-                              },
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                            )
-                          : null,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
+                child: FinRouteSegmentedControl<LedgerViewMode>(
+                  height: 36,
+                  expand: true,
+                  selectedValue: state.ledgerViewMode,
+                  onChanged: (mode) =>
+                      context.read<LedgerCubit>().setLedgerViewMode(mode),
+                  options: [
+                    FinRouteSegmentOption<LedgerViewMode>(
+                      value: LedgerViewMode.cards,
+                      label: isTelugu ? 'కార్డులు' : 'Cards',
+                      icon: LucideIcons.layoutList,
                     ),
-                  ),
+                    FinRouteSegmentOption<LedgerViewMode>(
+                      value: LedgerViewMode.matrix,
+                      label: isTelugu ? 'పూర్తి పట్టిక' : 'Full table',
+                      icon: LucideIcons.table2,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
+              if (!isMatrix) ...[
+                const SizedBox(width: 7),
+                IconButton(
+                  onPressed: () =>
+                      context.read<LedgerCubit>().toggleReorderMode(),
+                  icon: Icon(
+                    LucideIcons.arrowUpDown,
+                    size: 15,
+                    color: state.reorderMode
+                        ? context.palette.accent
+                        : context.palette.slate,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: state.reorderMode
+                        ? context.palette.accentSoft
+                        : context.palette.surface,
+                    side: BorderSide(
+                      color: state.reorderMode
+                          ? context.palette.accent
+                          : context.palette.rule,
+                    ),
+                    minimumSize: const Size(36, 36),
+                    padding: EdgeInsets.zero,
+                  ),
+                  tooltip: isTelugu ? 'క్రమం మార్చు' : 'Reorder route',
+                ),
+              ],
+              const SizedBox(width: 7),
               _LedgerStatusFilterButton(
                 filter: state.statusFilter,
                 onSelected: (f) =>
                     context.read<LedgerCubit>().setStatusFilter(f),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 40,
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => context.read<LedgerCubit>().setSearchQuery(v),
+              style: Theme.of(context).textTheme.bodyMedium,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: context.palette.surface,
+                hintText: l10n.toolbarSearchPlaceholder,
+                prefixIcon: Icon(
+                  LucideIcons.search,
+                  size: 16,
+                  color: context.palette.slate,
+                ),
+                suffixIcon: state.searchQuery.isNotEmpty
+                    ? IconButton(
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          context.read<LedgerCubit>().setSearchQuery('');
+                        },
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: 15,
+                          color: context.palette.slate,
+                        ),
+                      )
+                    : null,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppRadii.input,
+                  borderSide: BorderSide(color: context.palette.rule),
+                ),
+              ),
+            ),
           ),
           if (villages.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -841,8 +835,15 @@ final class _DirectorySectionItem extends _DirectoryItem {
 }
 
 final class _DirectoryCustomerItem extends _DirectoryItem {
-  const _DirectoryCustomerItem(this.customer);
+  const _DirectoryCustomerItem(
+    this.customer, {
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
+  });
+
   final LedgerCustomer customer;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
 }
 
 class _QuickActionChip extends StatelessWidget {
@@ -862,46 +863,52 @@ class _QuickActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = primary ? AppColors.routeBlue : AppColors.surface;
-    final fg = primary ? Colors.white : AppColors.ink;
-    final iconColor = primary ? Colors.white : AppColors.routeBlue;
+    final p = context.palette;
+    final fg = primary ? Colors.white : p.ink;
+    final iconColor = primary ? AppColors.vaultSky : p.accent;
 
-    return InkWell(
-      onTap: busy ? null : onTap,
-      borderRadius: AppRadii.badge,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: AppRadii.badge,
-          border: Border.all(
-            color: primary ? AppColors.routeBlue : AppColors.ruleStrong,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (busy)
-              SizedBox(
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: iconColor,
-                ),
-              )
-            else
-              Icon(icon, size: 15, color: iconColor),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-              ),
+    return FinRoutePressScale(
+      enabled: !busy,
+      pressedScale: 0.96,
+      child: InkWell(
+        onTap: busy ? null : onTap,
+        borderRadius: AppRadii.badge,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: primary ? AppColors.primaryActionGradient : null,
+            color: primary ? null : p.surface,
+            borderRadius: AppRadii.badge,
+            border: Border.all(
+              color: primary ? Colors.transparent : p.rule,
             ),
-          ],
+            boxShadow: primary ? AppColors.pillShadow : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy)
+                SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: iconColor,
+                  ),
+                )
+              else
+                Icon(icon, size: 14, color: iconColor),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -945,29 +952,35 @@ class _LedgerStatusFilterButton extends StatelessWidget {
         ),
       ],
       child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 11),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: active ? AppColors.routeBlueSoft : AppColors.surface,
+          color: active ? context.palette.accentSoft : context.palette.surface,
           borderRadius: AppRadii.input,
           border: Border.all(
-            color: active ? AppColors.routeBlue : const Color(0xFFDCE3EC),
+            color: active ? context.palette.accent : context.palette.rule,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.filter_list_rounded,
-              size: 17,
-              color: active ? AppColors.routeBlue : AppColors.slate,
+              LucideIcons.slidersHorizontal,
+              size: 14,
+              color: active ? context.palette.accent : context.palette.slate,
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: active ? AppColors.routeBlueDark : AppColors.ink,
-                fontWeight: FontWeight.w600,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 74),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 11.5,
+                  color: active ? context.palette.accent : context.palette.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -1001,57 +1014,80 @@ class _CollapsibleVillageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTelugu = context.isTelugu;
+    final p = context.palette;
     final hasMenu = onRename != null || onMoveUp != null || onDelete != null;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 8),
+      padding: const EdgeInsets.fromLTRB(2, 12, 0, 6),
       child: InkWell(
         onTap: onToggle,
-        borderRadius: AppRadii.input,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: AppColors.cycleIndigoSoft,
-            borderRadius: AppRadii.input,
-          ),
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
               Icon(
-                collapsed
-                    ? Icons.keyboard_arrow_right_rounded
-                    : Icons.keyboard_arrow_down_rounded,
-                size: 18,
-                color: AppColors.cycleIndigoDark,
+                collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
+                size: 16,
+                color: p.accent,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 5),
               Expanded(
-                child: Text(
-                  '${section.name} (${section.customers.length})',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.cycleIndigoDark,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        section.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: p.ink,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.accentSoft,
+                        borderRadius: AppRadii.badge,
+                      ),
+                      child: Text(
+                        '${section.customers.length}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          fontSize: 11,
+                          color: p.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 6),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${isTelugu ? 'చెల్లింపు' : 'Paid'}: ${CurrencyFormatter.formatInr(section.totalPaid)}',
+                    '${isTelugu ? 'చెల్లింపు' : 'Paid'} ${CurrencyFormatter.formatInr(section.totalPaid)}',
                     style: AppTypography.amount(
                       context,
-                      fontSize: 11.5,
-                      color: AppColors.paidDark,
+                      fontSize: 11,
+                      color: p.paidDark,
                     ),
                   ),
                   Text(
-                    '${isTelugu ? 'బాకీ' : 'Due'}: ${CurrencyFormatter.formatInr(section.balanceDue)}',
+                    '${isTelugu ? 'బాకీ' : 'Due'} ${CurrencyFormatter.formatInr(section.balanceDue)}',
                     style: AppTypography.amount(
                       context,
-                      fontSize: 11.5,
-                      color: AppColors.dangerDark,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.slate,
                     ),
                   ),
                 ],
@@ -1060,25 +1096,27 @@ class _CollapsibleVillageHeader extends StatelessWidget {
                 const SizedBox(width: 6),
                 InkWell(
                   onTap: onAddHere,
-                  borderRadius: BorderRadius.circular(6),
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: p.rule),
+                    ),
                     child: Icon(
-                      Icons.person_add_alt_1_rounded,
-                      size: 16,
-                      color: AppColors.routeBlue,
+                      LucideIcons.userPlus,
+                      size: 13.5,
+                      color: p.accent,
                     ),
                   ),
                 ),
               ],
-              if (hasMenu)
+              if (hasMenu) ...[
+                const SizedBox(width: 2),
                 PopupMenuButton<String>(
                   padding: EdgeInsets.zero,
-                  icon: const Icon(
-                    Icons.more_vert_rounded,
-                    size: 18,
-                    color: AppColors.cycleIndigoDark,
-                  ),
                   onSelected: (val) {
                     switch (val) {
                       case 'rename':
@@ -1118,7 +1156,17 @@ class _CollapsibleVillageHeader extends StatelessWidget {
                         ),
                       ),
                   ],
+                  child: const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Icon(
+                      LucideIcons.ellipsisVertical,
+                      size: 16,
+                      color: AppColors.slate,
+                    ),
+                  ),
                 ),
+              ],
             ],
           ),
         ),
@@ -1127,12 +1175,15 @@ class _CollapsibleVillageHeader extends StatelessWidget {
   }
 }
 
-class _BorrowerDirectoryCard extends StatelessWidget {
-  const _BorrowerDirectoryCard({
+class _BorrowerDirectoryRow extends StatelessWidget {
+  const _BorrowerDirectoryRow({
     required this.customer,
     required this.openWeeks,
     required this.reorderMode,
+    required this.isFirstInGroup,
+    required this.isLastInGroup,
     required this.onTap,
+    required this.onEdit,
     required this.onRenew,
     required this.onMoveUp,
     required this.onMoveDown,
@@ -1143,7 +1194,10 @@ class _BorrowerDirectoryCard extends StatelessWidget {
   final LedgerCustomer customer;
   final List<LedgerWeek> openWeeks;
   final bool reorderMode;
+  final bool isFirstInGroup;
+  final bool isLastInGroup;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
   final VoidCallback? onCall;
   final VoidCallback? onWhatsApp;
   final VoidCallback onRenew;
@@ -1152,6 +1206,8 @@ class _BorrowerDirectoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final paid = LedgerCalculator.totalPaid(customer);
     final due = LedgerCalculator.balanceDue(customer);
@@ -1174,220 +1230,341 @@ class _BorrowerDirectoryCard extends StatelessWidget {
       }
     }
 
-    return FinRouteCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      elevated: false,
-      onTap: onTap,
-      child: Row(
+    final displayName = customer.name.isNotEmpty ? customer.name : customer.id;
+    final radius = BorderRadius.only(
+      topLeft: isFirstInGroup
+          ? const Radius.circular(AppRadii.md)
+          : Radius.zero,
+      topRight: isFirstInGroup
+          ? const Radius.circular(AppRadii.md)
+          : Radius.zero,
+      bottomLeft: isLastInGroup
+          ? const Radius.circular(AppRadii.md)
+          : Radius.zero,
+      bottomRight: isLastInGroup
+          ? const Radius.circular(AppRadii.md)
+          : Radius.zero,
+    );
+
+    final rowContent = Material(
+      color: p.surface,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (reorderMode) ...[
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InkWell(
-                  onTap: onMoveUp,
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.keyboard_arrow_up_rounded,
-                      size: 20,
-                      color: AppColors.routeBlue,
-                    ),
-                  ),
-                ),
-                InkWell(
-                  onTap: onMoveDown,
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 20,
-                      color: AppColors.routeBlue,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        customer.name.isNotEmpty ? customer.name : customer.id,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium,
-                      ),
+          if (!isFirstInGroup)
+            const Divider(height: 1, indent: 62, endIndent: 14),
+          InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (reorderMode) ...[
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          onTap: onMoveUp,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              LucideIcons.chevronUp,
+                              size: 18,
+                              color: p.accent,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: onMoveDown,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              LucideIcons.chevronDown,
+                              size: 18,
+                              color: p.accent,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      CurrencyFormatter.formatInr(due),
-                      style: AppTypography.amount(
-                        context,
-                        fontSize: 15,
-                        color: due > 0 ? AppColors.danger : AppColors.paid,
-                      ),
+                  ] else ...[
+                    FinRouteAvatar(
+                      name: displayName,
+                      settled: isPaidOff,
                     ),
+                    const SizedBox(width: 11),
                   ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            customer.id,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontSize: 11.5,
-                            ),
-                          ),
-                          if (customer.disbursedDate.isNotEmpty)
-                            Text(
-                              customer.disbursedDate,
-                              style: textTheme.bodySmall?.copyWith(
-                                fontSize: 11.5,
-                                color: AppColors.slateMuted,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: p.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          Text(
-                            '${context.isTelugu ? 'అసలు' : 'Cap'} ${CurrencyFormatter.formatInr(origCap)}',
-                            style: textTheme.bodySmall?.copyWith(
-                              fontSize: 11.5,
-                              color: AppColors.slate,
+                            const SizedBox(width: 8),
+                            Text(
+                              CurrencyFormatter.formatInr(due),
+                              style: AppTypography.amount(
+                                context,
+                                fontSize: 15,
+                                color: due > 0 ? p.ink : p.paid,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    StatusPill(
-                      tone: isPaidOff
-                          ? LoanStatusTone.paidOff
-                          : LoanStatusTone.active,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: AppRadii.badge,
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 4,
-                          backgroundColor: AppColors.surfaceSubtle,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.paid,
-                          ),
+                          ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      '${CurrencyFormatter.formatInr(paid)} / ${CurrencyFormatter.formatInr(customer.disbursed)}',
-                      style: AppTypography.amount(
-                        context,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.slate,
-                      ),
-                    ),
-                  ],
-                ),
-                if (onCall != null ||
-                    onWhatsApp != null ||
-                    latestWeekLabel != null ||
-                    isPaidOff) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      if (latestWeekLabel != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.paidSoft,
-                            borderRadius: AppRadii.badge,
-                          ),
-                          child: Text(
-                            '$latestWeekLabel: ${CurrencyFormatter.formatInr(latestWeekAmt)}',
-                            style: AppTypography.amount(
-                              context,
-                              fontSize: 11,
-                              color: AppColors.paidDark,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    customer.id,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      fontSize: 11.5,
+                                      color: p.slate,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (customer.disbursedDate.isNotEmpty)
+                                    Text(
+                                      customer.disbursedDate,
+                                      style: textTheme.bodySmall?.copyWith(
+                                        fontSize: 11.5,
+                                        color: p.slateMuted,
+                                      ),
+                                    ),
+                                  Text(
+                                    '${context.isTelugu ? 'అసలు' : 'Cap'} ${CurrencyFormatter.formatInr(origCap)}',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      fontSize: 11.5,
+                                      color: p.slate,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                            StatusPill(
+                              tone: isPaidOff
+                                  ? LoanStatusTone.paidOff
+                                  : LoanStatusTone.active,
+                            ),
+                          ],
                         ),
-                      if (isPaidOff) ...[
-                        if (latestWeekLabel != null) const SizedBox(width: 6),
-                        InkWell(
-                          onTap: onRenew,
-                          borderRadius: AppRadii.badge,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.waitingSoft,
-                              borderRadius: AppRadii.badge,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.autorenew_rounded,
-                                  size: 12,
-                                  color: AppColors.waitingDark,
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AnimatedProgressBar(
+                                value: progress,
+                                height: 4.5,
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    AppColors.royalIndigo,
+                                    AppColors.paidBright,
+                                  ],
                                 ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  context.l10n.actionRenewLoan,
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: AppColors.waitingDark,
-                                    fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              '${CurrencyFormatter.formatInr(paid)} / ${CurrencyFormatter.formatInr(customer.disbursed)}',
+                              style: AppTypography.amount(
+                                context,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: p.slate,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (onCall != null ||
+                            onWhatsApp != null ||
+                            latestWeekLabel != null ||
+                            isPaidOff) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              if (latestWeekLabel != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: p.paidSoft,
+                                    borderRadius: AppRadii.badge,
+                                  ),
+                                  child: Text(
+                                    '$latestWeekLabel: ${CurrencyFormatter.formatInr(latestWeekAmt)}',
+                                    style: AppTypography.amount(
+                                      context,
+                                      fontSize: 11,
+                                      color: p.paidDark,
+                                    ),
+                                  ),
+                                ),
+                              if (isPaidOff) ...[
+                                if (latestWeekLabel != null)
+                                  const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: onRenew,
+                                  borderRadius: AppRadii.badge,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.waitingSoft,
+                                      borderRadius: AppRadii.badge,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          LucideIcons.refreshCw,
+                                          size: 11.5,
+                                          color: p.waitingDark,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          l10n.actionRenewLoan,
+                                          style: textTheme.labelSmall?.copyWith(
+                                            color: p.waitingDark,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ],
-                            ),
+                              const Spacer(),
+                              if (onCall != null)
+                                _CardIconAction(
+                                  icon: LucideIcons.phone,
+                                  color: p.accent,
+                                  backgroundColor: p.accentSoft,
+                                  onTap: onCall!,
+                                  tooltip: l10n.actionCall,
+                                ),
+                              if (onWhatsApp != null) ...[
+                                const SizedBox(width: 6),
+                                _CardIconAction(
+                                  icon: LucideIcons.messageCircle,
+                                  color: p.paid,
+                                  backgroundColor: p.paidSoft,
+                                  onTap: onWhatsApp!,
+                                  tooltip: l10n.actionWhatsApp,
+                                ),
+                              ],
+                            ],
                           ),
-                        ),
+                        ],
                       ],
-                      const Spacer(),
-                      if (onCall != null)
-                        _CardIconAction(
-                          icon: Icons.call_outlined,
-                          color: AppColors.routeBlue,
-                          onTap: onCall!,
-                          tooltip: context.l10n.actionCall,
-                        ),
-                      if (onWhatsApp != null) ...[
-                        const SizedBox(width: 6),
-                        _CardIconAction(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          color: AppColors.paid,
-                          onTap: onWhatsApp!,
-                          tooltip: context.l10n.actionWhatsApp,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+
+    final endActions = <Widget>[
+      if (onCall != null)
+        SlidableAction(
+          onPressed: (_) => onCall?.call(),
+          backgroundColor: AppColors.royalIndigo,
+          foregroundColor: Colors.white,
+          icon: LucideIcons.phone,
+          label: l10n.actionCall,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+      if (onWhatsApp != null)
+        SlidableAction(
+          onPressed: (_) => onWhatsApp?.call(),
+          backgroundColor: AppColors.paid,
+          foregroundColor: Colors.white,
+          icon: LucideIcons.messageCircle,
+          label: 'WA',
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+    ];
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLastInGroup ? 10 : 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: radius,
+          border: Border(
+            left: BorderSide(color: p.rule),
+            right: BorderSide(color: p.rule),
+            top: isFirstInGroup ? BorderSide(color: p.rule) : BorderSide.none,
+            bottom: isLastInGroup ? BorderSide(color: p.rule) : BorderSide.none,
+          ),
+          boxShadow: isFirstInGroup && isLastInGroup ? p.cardShadow : null,
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: reorderMode
+              ? rowContent
+              : Slidable(
+                  key: ValueKey<String>('slidable_dir_${customer.rowId}'),
+                  groupTag: 'directory_rows',
+                  startActionPane: ActionPane(
+                    motion: const DrawerMotion(),
+                    extentRatio: 0.44,
+                    children: [
+                      SlidableAction(
+                        onPressed: (_) => onEdit(),
+                        backgroundColor: AppColors.royalIndigo,
+                        foregroundColor: Colors.white,
+                        icon: LucideIcons.pencil,
+                        label: l10n.actionEdit,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      SlidableAction(
+                        onPressed: (_) => onRenew(),
+                        backgroundColor: AppColors.waiting,
+                        foregroundColor: Colors.white,
+                        icon: LucideIcons.refreshCw,
+                        label: context.isTelugu ? 'పునరు.' : 'Renew',
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                    ],
+                  ),
+                  endActionPane: endActions.isNotEmpty
+                      ? ActionPane(
+                          motion: const DrawerMotion(),
+                          extentRatio: endActions.length == 2 ? 0.44 : 0.25,
+                          children: endActions,
+                        )
+                      : null,
+                  child: rowContent,
+                ),
+        ),
       ),
     );
   }
@@ -1397,12 +1574,14 @@ class _CardIconAction extends StatelessWidget {
   const _CardIconAction({
     required this.icon,
     required this.color,
+    required this.backgroundColor,
     required this.onTap,
     required this.tooltip,
   });
 
   final IconData icon;
   final Color color;
+  final Color backgroundColor;
   final VoidCallback onTap;
   final String tooltip;
 
@@ -1412,16 +1591,15 @@ class _CardIconAction extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.badge,
         child: Container(
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: AppColors.paper,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.rule),
+            color: backgroundColor,
+            shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 15, color: color),
+          child: Icon(icon, size: 14, color: color),
         ),
       ),
     );
@@ -1547,12 +1725,15 @@ class _FullMatrixGrid extends StatelessWidget {
       for (final cw in reconciliation.computedWeeks) cw.weekId: cw,
     };
 
+    final p = context.palette;
+
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 92),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: AppRadii.card,
-        border: Border.all(color: AppColors.rule),
+        border: Border.all(color: p.rule),
+        boxShadow: p.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: TableView.builder(
@@ -1601,7 +1782,7 @@ class _FullMatrixGrid extends StatelessWidget {
           final row = vicinity.row;
           final col = vicinity.column;
 
-          // Header row
+          // Royal Aurora Header Row
           if (row == 0) {
             if (col >= 3 && col < 3 + weeks.length) {
               final w = weeks[col - 3];
@@ -1610,7 +1791,9 @@ class _FullMatrixGrid extends StatelessWidget {
                 child: InkWell(
                   onTap: isWeek1 ? onTapWeekOneDate : null,
                   child: _gridCell(
-                    bg: AppColors.surfaceSubtle,
+                    context: context,
+                    bg: AppColors.vaultDark,
+                    darkHeader: true,
                     alignment: Alignment.centerRight,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1622,7 +1805,7 @@ class _FullMatrixGrid extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                                color: AppColors.ink,
+                                color: Colors.white,
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
@@ -1639,20 +1822,18 @@ class _FullMatrixGrid extends StatelessWidget {
                                       ?.copyWith(
                                         fontSize: 10,
                                         color: isWeek1
-                                            ? AppColors.routeBlue
-                                            : AppColors.slate,
+                                            ? AppColors.vaultSky
+                                            : AppColors.vaultMuted,
                                       ),
                                 ),
                               ),
                               const SizedBox(width: 3),
                               Icon(
-                                isWeek1
-                                    ? Icons.edit_outlined
-                                    : Icons.lock_outline_rounded,
-                                size: 10,
+                                isWeek1 ? LucideIcons.pencil : LucideIcons.lock,
+                                size: 9.5,
                                 color: isWeek1
-                                    ? AppColors.routeBlue
-                                    : AppColors.slateMuted,
+                                    ? AppColors.vaultSky
+                                    : AppColors.vaultMuted,
                               ),
                             ],
                           ),
@@ -1679,7 +1860,9 @@ class _FullMatrixGrid extends StatelessWidget {
             };
             return TableViewCell(
               child: _gridCell(
-                bg: AppColors.surfaceSubtle,
+                context: context,
+                bg: AppColors.vaultDark,
+                darkHeader: true,
                 isPinnedCol: col == 0,
                 alignment: col <= 1 || col == colCount - 1
                     ? Alignment.centerLeft
@@ -1689,7 +1872,7 @@ class _FullMatrixGrid extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.ink,
+                    color: Colors.white,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1715,7 +1898,8 @@ class _FullMatrixGrid extends StatelessWidget {
             };
             return TableViewCell(
               child: _gridCell(
-                bg: AppColors.surfaceSubtle,
+                context: context,
+                bg: p.surfaceSubtle,
                 isPinnedCol: col == 0,
                 alignment: col == 0
                     ? Alignment.centerLeft
@@ -1728,10 +1912,8 @@ class _FullMatrixGrid extends StatelessWidget {
                     context,
                     fontSize: 12.5,
                     color: col == 3 + weeks.length
-                        ? AppColors.paidDark
-                        : (col == 3 + weeks.length + 1
-                              ? AppColors.dangerDark
-                              : AppColors.ink),
+                        ? p.paidDark
+                        : (col == 3 + weeks.length + 1 ? p.dangerDark : p.ink),
                   ),
                 ),
               ),
@@ -1744,7 +1926,8 @@ class _FullMatrixGrid extends StatelessWidget {
             if (cashOffset == 0) {
               return TableViewCell(
                 child: _gridCell(
-                  bg: AppColors.routeBlueSoft,
+                  context: context,
+                  bg: p.accentSoft,
                   isPinnedCol: col == 0,
                   alignment: Alignment.centerLeft,
                   child: col == 0
@@ -1754,7 +1937,7 @@ class _FullMatrixGrid extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                                color: AppColors.routeBlueDark,
+                                color: p.accent,
                                 fontWeight: FontWeight.w700,
                               ),
                         )
@@ -1763,7 +1946,7 @@ class _FullMatrixGrid extends StatelessWidget {
                                 isTelugu ? 'మొత్తం' : 'Summary',
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
-                                      color: AppColors.routeBlueDark,
+                                      color: p.accent,
                                       fontWeight: FontWeight.w700,
                                     ),
                               )
@@ -1773,7 +1956,7 @@ class _FullMatrixGrid extends StatelessWidget {
             }
 
             final isNetRow = cashOffset == 6;
-            final rowBg = isNetRow ? AppColors.paidSoft : AppColors.paper;
+            final rowBg = isNetRow ? p.paidSoft : p.canvas;
             final label = switch (cashOffset) {
               1 => l10n.cashPreviousInHand,
               2 => '+ ${l10n.cashCollectionsReceived}',
@@ -1786,6 +1969,7 @@ class _FullMatrixGrid extends StatelessWidget {
             if (col == 0) {
               return TableViewCell(
                 child: _gridCell(
+                  context: context,
                   bg: rowBg,
                   isPinnedCol: true,
                   alignment: Alignment.centerLeft,
@@ -1794,7 +1978,7 @@ class _FullMatrixGrid extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: isNetRow ? AppColors.paidDark : AppColors.ink,
+                      color: isNetRow ? p.paidDark : p.ink,
                       fontWeight: isNetRow ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
@@ -1817,6 +2001,7 @@ class _FullMatrixGrid extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onTapCashWeek(w.id),
                   child: _gridCell(
+                    context: context,
                     bg: rowBg,
                     alignment: Alignment.centerRight,
                     child: Text(
@@ -1827,9 +2012,7 @@ class _FullMatrixGrid extends StatelessWidget {
                         fontWeight: isNetRow || cashOffset == 2
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: cashOffset == 2 || isNetRow
-                            ? AppColors.paidDark
-                            : AppColors.ink,
+                        color: cashOffset == 2 || isNetRow ? p.paidDark : p.ink,
                       ),
                     ),
                   ),
@@ -1856,6 +2039,7 @@ class _FullMatrixGrid extends StatelessWidget {
               };
               return TableViewCell(
                 child: _gridCell(
+                  context: context,
                   bg: rowBg,
                   alignment: Alignment.centerRight,
                   child: Text(
@@ -1863,9 +2047,7 @@ class _FullMatrixGrid extends StatelessWidget {
                     style: AppTypography.amount(
                       context,
                       fontSize: 12,
-                      color: isNetRow || cashOffset == 2
-                          ? AppColors.paidDark
-                          : AppColors.ink,
+                      color: isNetRow || cashOffset == 2 ? p.paidDark : p.ink,
                     ),
                   ),
                 ),
@@ -1874,6 +2056,7 @@ class _FullMatrixGrid extends StatelessWidget {
 
             return TableViewCell(
               child: _gridCell(
+                context: context,
                 bg: rowBg,
                 alignment: Alignment.centerLeft,
                 child: const SizedBox.shrink(),
@@ -1895,7 +2078,8 @@ class _FullMatrixGrid extends StatelessWidget {
             if (col == 0) {
               return TableViewCell(
                 child: _gridCell(
-                  bg: AppColors.cycleIndigoSoft,
+                  context: context,
+                  bg: p.villageTint,
                   isPinnedCol: true,
                   alignment: Alignment.centerLeft,
                   child: Row(
@@ -1907,14 +2091,14 @@ class _FullMatrixGrid extends StatelessWidget {
                           padding: const EdgeInsets.all(2),
                           child: Icon(
                             collapsed
-                                ? Icons.keyboard_arrow_right_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                            size: 16,
-                            color: AppColors.cycleIndigoDark,
+                                ? LucideIcons.chevronRight
+                                : LucideIcons.chevronDown,
+                            size: 14,
+                            color: p.villageText,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: 3),
                       Expanded(
                         child: InkWell(
                           onTap: () => onRenameVillage(cust),
@@ -1927,15 +2111,15 @@ class _FullMatrixGrid extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.labelMedium
                                       ?.copyWith(
-                                        color: AppColors.cycleIndigoDark,
+                                        color: p.villageText,
                                         fontWeight: FontWeight.w700,
                                       ),
                                 ),
                               ),
-                              const Icon(
-                                Icons.edit_outlined,
-                                size: 12,
-                                color: AppColors.cycleIndigo,
+                              Icon(
+                                LucideIcons.pencil,
+                                size: 11,
+                                color: p.slate,
                               ),
                             ],
                           ),
@@ -1951,12 +2135,13 @@ class _FullMatrixGrid extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onAddCustomerInVillage(cust),
                   child: _gridCell(
-                    bg: AppColors.cycleIndigoSoft,
+                    context: context,
+                    bg: p.villageTint,
                     alignment: Alignment.centerLeft,
                     child: Text(
                       isTelugu ? '+ చేర్చు' : '+ Add',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.routeBlue,
+                        color: p.accent,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1967,7 +2152,8 @@ class _FullMatrixGrid extends StatelessWidget {
             if (col == 3 + weeks.length) {
               return TableViewCell(
                 child: _gridCell(
-                  bg: AppColors.cycleIndigoSoft,
+                  context: context,
+                  bg: p.villageTint,
                   alignment: Alignment.centerRight,
                   child: Text(
                     CurrencyFormatter.formatInr(
@@ -1978,7 +2164,7 @@ class _FullMatrixGrid extends StatelessWidget {
                     style: AppTypography.amount(
                       context,
                       fontSize: 12,
-                      color: AppColors.paidDark,
+                      color: p.paidDark,
                     ),
                   ),
                 ),
@@ -1987,7 +2173,8 @@ class _FullMatrixGrid extends StatelessWidget {
             if (col == 3 + weeks.length + 1) {
               return TableViewCell(
                 child: _gridCell(
-                  bg: AppColors.cycleIndigoSoft,
+                  context: context,
+                  bg: p.villageTint,
                   alignment: Alignment.centerRight,
                   child: Text(
                     CurrencyFormatter.formatInr(
@@ -1998,7 +2185,7 @@ class _FullMatrixGrid extends StatelessWidget {
                     style: AppTypography.amount(
                       context,
                       fontSize: 12,
-                      color: AppColors.dangerDark,
+                      color: p.dangerDark,
                     ),
                   ),
                 ),
@@ -2007,22 +2194,23 @@ class _FullMatrixGrid extends StatelessWidget {
             if (col == colCount - 1) {
               return TableViewCell(
                 child: _gridCell(
-                  bg: AppColors.cycleIndigoSoft,
+                  context: context,
+                  bg: p.villageTint,
                   alignment: Alignment.centerLeft,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _MatrixActionIcon(
-                        icon: Icons.arrow_upward_rounded,
+                        icon: LucideIcons.arrowUp,
                         onTap: () => onMoveRow(cust.rowId, -1, isDivider: true),
                       ),
                       _MatrixActionIcon(
-                        icon: Icons.arrow_downward_rounded,
+                        icon: LucideIcons.arrowDown,
                         onTap: () => onMoveRow(cust.rowId, 1, isDivider: true),
                       ),
                       _MatrixActionIcon(
-                        icon: Icons.delete_outline_rounded,
-                        color: AppColors.danger,
+                        icon: LucideIcons.trash2,
+                        color: p.danger,
                         onTap: () => onDeleteVillage(cust),
                       ),
                     ],
@@ -2032,14 +2220,15 @@ class _FullMatrixGrid extends StatelessWidget {
             }
             return TableViewCell(
               child: _gridCell(
-                bg: AppColors.cycleIndigoSoft,
+                context: context,
+                bg: p.villageTint,
                 alignment: Alignment.centerLeft,
                 child: const SizedBox.shrink(),
               ),
             );
           }
 
-          final zebra = row.isEven ? AppColors.paper : AppColors.surface;
+          final zebra = row.isEven ? p.canvas : p.surface;
 
           // Sticky # + Name + (i) column
           if (col == 0) {
@@ -2048,6 +2237,7 @@ class _FullMatrixGrid extends StatelessWidget {
               child: InkWell(
                 onTap: () => onTapCustomer(cust),
                 child: _gridCell(
+                  context: context,
                   bg: zebra,
                   isPinnedCol: true,
                   alignment: Alignment.centerLeft,
@@ -2059,7 +2249,7 @@ class _FullMatrixGrid extends StatelessWidget {
                           '$numLabel',
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                                color: AppColors.slateMuted,
+                                color: p.slateMuted,
                                 fontSize: 10.5,
                               ),
                         ),
@@ -2071,16 +2261,16 @@ class _FullMatrixGrid extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: AppColors.ink,
+                                color: p.ink,
                                 fontWeight: FontWeight.w600,
                               ),
                         ),
                       ),
                       const SizedBox(width: 3),
-                      const Icon(
-                        Icons.info_outline_rounded,
-                        size: 13,
-                        color: AppColors.routeBlue,
+                      Icon(
+                        LucideIcons.info,
+                        size: 12.5,
+                        color: p.accent,
                       ),
                     ],
                   ),
@@ -2101,9 +2291,10 @@ class _FullMatrixGrid extends StatelessWidget {
               child: InkWell(
                 onTap: () => onTapWeekCell(cust, week, prevWeek),
                 child: _gridCell(
+                  context: context,
                   bg: paid > 0
-                      ? AppColors.paidSoft
-                      : (showPast ? AppColors.surfaceSubtle : zebra),
+                      ? p.paidSoft
+                      : (showPast ? p.surfaceSubtle : zebra),
                   alignment: Alignment.centerRight,
                   child: Text(
                     paid > 0
@@ -2118,9 +2309,7 @@ class _FullMatrixGrid extends StatelessWidget {
                           fontWeight: paid > 0
                               ? FontWeight.w700
                               : FontWeight.w400,
-                          color: paid > 0
-                              ? AppColors.paidDark
-                              : AppColors.slateMuted,
+                          color: paid > 0 ? p.paidDark : p.slateMuted,
                         ).copyWith(
                           decoration: showPast
                               ? TextDecoration.lineThrough
@@ -2143,6 +2332,7 @@ class _FullMatrixGrid extends StatelessWidget {
               child: InkWell(
                 onTap: () => onTapEditCustomer(cust),
                 child: _gridCell(
+                  context: context,
                   bg: zebra,
                   alignment: Alignment.centerLeft,
                   child: Text(
@@ -2158,6 +2348,7 @@ class _FullMatrixGrid extends StatelessWidget {
               child: InkWell(
                 onTap: () => onTapEditCustomer(cust),
                 child: _gridCell(
+                  context: context,
                   bg: zebra,
                   alignment: Alignment.centerRight,
                   child: Text(
@@ -2173,30 +2364,33 @@ class _FullMatrixGrid extends StatelessWidget {
           return TableViewCell(
             child: switch (tailIdx) {
               0 => _gridCell(
-                bg: AppColors.paidSoft.withValues(alpha: 0.45),
+                context: context,
+                bg: p.paidSoft.withValues(alpha: p.isDark ? 0.65 : 0.45),
                 alignment: Alignment.centerRight,
                 child: Text(
                   CurrencyFormatter.formatInr(paid),
                   style: AppTypography.amount(
                     context,
                     fontSize: 12.5,
-                    color: AppColors.paidDark,
+                    color: p.paidDark,
                   ),
                 ),
               ),
               1 => _gridCell(
-                bg: AppColors.dangerSoft.withValues(alpha: 0.45),
+                context: context,
+                bg: p.dangerSoft.withValues(alpha: p.isDark ? 0.65 : 0.45),
                 alignment: Alignment.centerRight,
                 child: Text(
                   CurrencyFormatter.formatInr(due),
                   style: AppTypography.amount(
                     context,
                     fontSize: 12.5,
-                    color: due > 0 ? AppColors.dangerDark : AppColors.paidDark,
+                    color: due > 0 ? p.dangerDark : p.paidDark,
                   ),
                 ),
               ),
               2 => _gridCell(
+                context: context,
                 bg: zebra,
                 alignment: Alignment.center,
                 child: InkWell(
@@ -2211,6 +2405,7 @@ class _FullMatrixGrid extends StatelessWidget {
                 ),
               ),
               3 => _gridCell(
+                context: context,
                 bg: zebra,
                 alignment: Alignment.centerLeft,
                 child: Row(
@@ -2228,13 +2423,13 @@ class _FullMatrixGrid extends StatelessWidget {
                     ),
                     if (hasPhone) ...[
                       _MatrixActionIcon(
-                        icon: Icons.call_outlined,
-                        color: AppColors.routeBlue,
+                        icon: LucideIcons.phone,
+                        color: p.accent,
                         onTap: () => onTapCall(cust),
                       ),
                       _MatrixActionIcon(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        color: AppColors.paid,
+                        icon: LucideIcons.messageCircle,
+                        color: p.paid,
                         onTap: () => onTapWhatsApp(cust),
                       ),
                     ],
@@ -2244,6 +2439,7 @@ class _FullMatrixGrid extends StatelessWidget {
               4 => InkWell(
                 onTap: () => onTapEditCustomer(cust),
                 child: _gridCell(
+                  context: context,
                   bg: zebra,
                   alignment: Alignment.centerRight,
                   child: Text(
@@ -2255,6 +2451,7 @@ class _FullMatrixGrid extends StatelessWidget {
               5 => InkWell(
                 onTap: () => onTapEditCustomer(cust),
                 child: _gridCell(
+                  context: context,
                   bg: zebra,
                   alignment: Alignment.centerRight,
                   child: Text(
@@ -2267,33 +2464,34 @@ class _FullMatrixGrid extends StatelessWidget {
                       context,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.inkSecondary,
+                      color: p.inkSecondary,
                     ),
                   ),
                 ),
               ),
               _ => _gridCell(
+                context: context,
                 bg: zebra,
                 alignment: Alignment.centerLeft,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _MatrixActionIcon(
-                      icon: Icons.arrow_upward_rounded,
+                      icon: LucideIcons.arrowUp,
                       onTap: () => onMoveRow(cust.rowId, -1),
                     ),
                     _MatrixActionIcon(
-                      icon: Icons.arrow_downward_rounded,
+                      icon: LucideIcons.arrowDown,
                       onTap: () => onMoveRow(cust.rowId, 1),
                     ),
                     _MatrixActionIcon(
-                      icon: Icons.autorenew_rounded,
-                      color: AppColors.routeBlue,
+                      icon: LucideIcons.refreshCw,
+                      color: p.accent,
                       onTap: () => onTapRenewCustomer(cust),
                     ),
                     _MatrixActionIcon(
-                      icon: Icons.delete_outline_rounded,
-                      color: AppColors.danger,
+                      icon: LucideIcons.trash2,
+                      color: p.danger,
                       onTap: () => onTapDeleteCustomer(cust),
                     ),
                   ],
@@ -2307,11 +2505,19 @@ class _FullMatrixGrid extends StatelessWidget {
   }
 
   Widget _gridCell({
+    required BuildContext context,
     required Color bg,
     required Alignment alignment,
     required Widget child,
     bool isPinnedCol = false,
+    bool darkHeader = false,
   }) {
+    final p = context.palette;
+    final rightColor = darkHeader
+        ? AppColors.vaultBorder
+        : (isPinnedCol ? p.ruleStrong : p.rule);
+    final bottomColor = darkHeader ? AppColors.vaultBorder : p.rule;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       alignment: alignment,
@@ -2319,16 +2525,16 @@ class _FullMatrixGrid extends StatelessWidget {
         color: bg,
         border: Border(
           right: BorderSide(
-            color: isPinnedCol ? AppColors.ruleStrong : AppColors.rule,
+            color: rightColor,
             width: isPinnedCol ? 1.5 : 1,
           ),
-          bottom: const BorderSide(color: AppColors.rule),
+          bottom: BorderSide(color: bottomColor),
         ),
-        boxShadow: isPinnedCol
+        boxShadow: isPinnedCol && !darkHeader
             ? const [
                 BoxShadow(
-                  color: Color(0x0D0F172A),
-                  blurRadius: 4,
+                  color: Color(0x1417153B),
+                  blurRadius: 6,
                   offset: Offset(2, 0),
                 ),
               ]
@@ -2363,64 +2569,6 @@ class _MatrixActionIcon extends StatelessWidget {
   }
 }
 
-class _ModeTab extends StatelessWidget {
-  const _ModeTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(7),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x120F172A),
-                    blurRadius: 3,
-                    offset: Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: selected ? AppColors.routeBlue : AppColors.slate,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: selected ? AppColors.ink : AppColors.slate,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _MiniChip extends StatelessWidget {
   const _MiniChip({
     required this.label,
@@ -2437,20 +2585,27 @@ class _MiniChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadii.badge,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11),
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 170),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.surface,
+          gradient: selected ? AppColors.primaryActionGradient : null,
+          color: selected ? null : context.palette.surface,
           borderRadius: AppRadii.badge,
           border: Border.all(
-            color: selected ? AppColors.ink : AppColors.rule,
+            color: selected ? Colors.transparent : context.palette.rule,
           ),
+          boxShadow: selected ? AppColors.pillShadow : null,
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: selected ? Colors.white : AppColors.inkSecondary,
+            color: selected ? Colors.white : context.palette.inkSecondary,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

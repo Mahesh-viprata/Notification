@@ -11,6 +11,7 @@ import 'package:finroute_collect/core/sync/sync_cubit.dart';
 import 'package:finroute_collect/core/telemetry/device_info_service.dart';
 import 'package:finroute_collect/core/telemetry/error_reporter.dart';
 import 'package:finroute_collect/core/telemetry/visit_tracker.dart';
+import 'package:finroute_collect/core/theme/theme_cubit.dart';
 import 'package:finroute_collect/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:finroute_collect/features/auth/domain/repositories/auth_repository.dart';
 import 'package:finroute_collect/features/auth/presentation/bloc/auth_bloc.dart';
@@ -115,6 +116,7 @@ Future<void> configureDependencies({
           ),
     )
     ..registerFactory<LocaleCubit>(() => LocaleCubit(sl<AppPreferences>()))
+    ..registerFactory<ThemeCubit>(() => ThemeCubit(sl<AppPreferences>()))
     ..registerFactory<AuthBloc>(
       () => AuthBloc(
         authRepository: sl<AuthRepository>(),

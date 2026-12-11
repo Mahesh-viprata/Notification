@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Pixel-aligned custom animated checkbox without Material's awkward 48x48
 /// visual inset bleed. Aligns flush with form field left edges while keeping
@@ -35,15 +36,16 @@ class FinRouteCheckboxRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 160);
 
     final borderColor = value
-        ? AppColors.routeBlue
+        ? p.accent
         : hasError
-        ? AppColors.danger
-        : AppColors.ruleStrong;
+        ? p.danger
+        : p.ruleStrong;
 
     return Semantics(
       checked: value,
@@ -65,10 +67,8 @@ class FinRouteCheckboxRow extends StatelessWidget {
                   height: 20,
                   decoration: BoxDecoration(
                     color: value
-                        ? (enabled
-                              ? AppColors.routeBlue
-                              : AppColors.routeBlue.withValues(alpha: 0.5))
-                        : AppColors.surface,
+                        ? (enabled ? p.accent : p.accent.withValues(alpha: 0.5))
+                        : p.surface,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: borderColor,
@@ -83,8 +83,8 @@ class FinRouteCheckboxRow extends StatelessWidget {
                       duration: duration,
                       opacity: value ? 1 : 0,
                       child: const Icon(
-                        Icons.check_rounded,
-                        size: 14,
+                        LucideIcons.check,
+                        size: 13,
                         color: Colors.white,
                       ),
                     ),

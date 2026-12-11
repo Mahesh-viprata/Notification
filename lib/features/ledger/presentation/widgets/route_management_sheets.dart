@@ -11,6 +11,7 @@ import 'package:finroute_collect/features/ledger/domain/services/ledger_calculat
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Sheet to add a new village divider section at the start or end of the route.
@@ -69,7 +70,7 @@ class _AddVillageSheetState extends State<AddVillageSheet> {
             label: l10n.tableVillageName,
             controller: _nameCtrl,
             requiredField: true,
-            prefixIconData: Icons.location_on_outlined,
+            prefixIconData: LucideIcons.mapPin,
             hintText: isTelugu ? 'ఉదా: రామపురం' : 'e.g. Rampuram',
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
@@ -111,7 +112,7 @@ class _AddVillageSheetState extends State<AddVillageSheet> {
           const SizedBox(height: AppSpacing.xl),
           FinRouteButton(
             label: l10n.actionAddVillage,
-            icon: Icons.add_location_alt_outlined,
+            icon: LucideIcons.mapPinPlus,
             expand: true,
             isLoading: _saving,
             onPressed: () => unawaited(_submit()),
@@ -193,7 +194,7 @@ class _RenameVillageSheetState extends State<RenameVillageSheet> {
             label: context.l10n.tableVillageName,
             controller: _nameCtrl,
             requiredField: true,
-            prefixIconData: Icons.location_on_outlined,
+            prefixIconData: LucideIcons.mapPin,
             validator: (v) => (v == null || v.trim().isEmpty)
                 ? (isTelugu
                       ? 'గ్రామం పేరు తప్పనిసరి'
@@ -307,7 +308,7 @@ class _AddWeekSheetState extends State<AddWeekSheet> {
             label: isTelugu ? 'వారం పేరు' : 'Week label',
             controller: _labelCtrl,
             requiredField: true,
-            prefixIconData: Icons.view_week_outlined,
+            prefixIconData: LucideIcons.calendarRange,
             validator: (v) => (v == null || v.trim().isEmpty)
                 ? (isTelugu ? 'వారం పేరు తప్పనిసరి' : 'Week label is required')
                 : null,
@@ -317,17 +318,17 @@ class _AddWeekSheetState extends State<AddWeekSheet> {
             label: isTelugu ? 'వసూలు తేదీ' : 'Collection date',
             controller: _dateCtrl,
             readOnly: true,
-            prefixIconData: Icons.calendar_today_outlined,
+            prefixIconData: LucideIcons.calendar,
             suffixIcon: IconButton(
               onPressed: _pickDate,
-              icon: const Icon(Icons.edit_calendar_rounded, size: 19),
+              icon: const Icon(LucideIcons.calendarDays, size: 17),
             ),
             onTap: () => unawaited(_pickDate()),
           ),
           const SizedBox(height: AppSpacing.xl),
           FinRouteButton(
             label: l10n.actionAddWeek,
-            icon: Icons.add_rounded,
+            icon: LucideIcons.plus,
             expand: true,
             isLoading: _saving,
             onPressed: () => unawaited(_submit()),
@@ -431,8 +432,9 @@ class _EditWeekOneDateSheetState extends State<EditWeekOneDateSheet> {
             child: Row(
               children: [
                 const Icon(
-                  Icons.calendar_month_rounded,
-                  color: AppColors.routeBlue,
+                  LucideIcons.calendarDays,
+                  size: 19,
+                  color: AppColors.heritageEmerald,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -452,8 +454,8 @@ class _EditWeekOneDateSheetState extends State<EditWeekOneDateSheet> {
                   ),
                 ),
                 const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
+                  LucideIcons.pencil,
+                  size: 16,
                   color: AppColors.slate,
                 ),
               ],
@@ -776,7 +778,7 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
                         if (daysLeft != null && daysLeft <= 14)
                           FinRouteButton(
                             label: l10n.planRenewNow,
-                            icon: Icons.chat_bubble_outline_rounded,
+                            icon: LucideIcons.messageCircle,
                             variant: FinRouteButtonVariant.secondary,
                             compact: true,
                             onPressed: () {
@@ -805,7 +807,7 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
             label: isTelugu ? 'వ్యాపార పేరు' : 'Business name',
             controller: _businessCtrl,
             requiredField: true,
-            prefixIconData: Icons.storefront_outlined,
+            prefixIconData: LucideIcons.store,
             validator: (v) => (v == null || v.trim().isEmpty)
                 ? (isTelugu
                       ? 'వ్యాపార పేరు తప్పనిసరి'
@@ -816,13 +818,13 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
           FinRouteTextField(
             label: isTelugu ? 'యజమాని / లెండర్ పేరు' : 'Lender / owner name',
             controller: _lenderCtrl,
-            prefixIconData: Icons.person_outline_rounded,
+            prefixIconData: LucideIcons.user,
           ),
           const SizedBox(height: AppSpacing.md),
           FinRouteTextField(
             label: l10n.tableMobileNumber,
             controller: _phoneCtrl,
-            prefixIconData: Icons.phone_outlined,
+            prefixIconData: LucideIcons.phone,
             keyboardType: TextInputType.phone,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -890,21 +892,23 @@ class _OptionRadioCard extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? AppColors.routeBlueSoft : AppColors.paper,
+          color: selected
+              ? context.palette.accentSoft
+              : context.palette.surfaceInput,
           borderRadius: AppRadii.card,
           border: Border.all(
-            color: selected ? AppColors.routeBlue : AppColors.rule,
+            color: selected ? context.palette.accent : context.palette.rule,
             width: selected ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
             Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              color: selected ? AppColors.routeBlue : AppColors.slateMuted,
-              size: 20,
+              selected ? LucideIcons.circleDot : LucideIcons.circle,
+              color: selected
+                  ? context.palette.accent
+                  : context.palette.slateMuted,
+              size: 18,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -914,7 +918,9 @@ class _OptionRadioCard extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: selected ? AppColors.routeBlueDark : AppColors.ink,
+                      color: selected
+                          ? context.palette.accentDark
+                          : context.palette.ink,
                     ),
                   ),
                   const SizedBox(height: 2),

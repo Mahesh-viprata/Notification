@@ -12,6 +12,7 @@ import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum _ArchiveStatusFilter { all, paidOff, renewed, deleted }
 
@@ -104,14 +105,14 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
 
           if (allItems.isEmpty) {
             return RefreshIndicator(
-              color: AppColors.routeBlue,
+              color: context.palette.accent,
               onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   const SizedBox(height: 80),
                   AppEmptyState(
-                    icon: Icons.inventory_2_outlined,
+                    icon: LucideIcons.archive,
                     title: l10n.archiveEmptyTitle,
                     description: l10n.archiveEmptyDesc,
                   ),
@@ -134,11 +135,13 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                         onChanged: (v) => setState(() => _query = v),
                         style: Theme.of(context).textTheme.bodyMedium,
                         decoration: InputDecoration(
+                          filled: true,
+                          fillColor: context.palette.surface,
                           hintText: l10n.archiveSearchPlaceholder,
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            size: 19,
-                            color: AppColors.slate,
+                          prefixIcon: Icon(
+                            LucideIcons.search,
+                            size: 17,
+                            color: context.palette.slate,
                           ),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
@@ -146,15 +149,20 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                     _searchCtrl.clear();
                                     setState(() => _query = '');
                                   },
-                                  icon: const Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
+                                  icon: Icon(
+                                    LucideIcons.x,
+                                    size: 16,
+                                    color: context.palette.slate,
                                   ),
                                 )
                               : null,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: AppRadii.input,
+                            borderSide: BorderSide(color: context.palette.rule),
                           ),
                         ),
                       ),
@@ -205,7 +213,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
               ),
               Expanded(
                 child: RefreshIndicator(
-                  color: AppColors.routeBlue,
+                  color: AppColors.heritageEmerald,
                   onRefresh: () =>
                       context.read<LedgerCubit>().refreshFromCloud(),
                   child: items.isEmpty
@@ -214,7 +222,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                           children: [
                             const SizedBox(height: 60),
                             AppEmptyState(
-                              icon: Icons.search_off_rounded,
+                              icon: LucideIcons.search,
                               title: l10n.tableNoCustomersFound,
                               description: isTelugu
                                   ? 'వేరే పేరు లేదా స్థితి ఫిల్టర్ ప్రయత్నించండి.'
@@ -257,8 +265,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                             );
 
                             return FinRouteCard(
-                              padding: const EdgeInsets.all(14),
-                              elevated: false,
+                              padding: const EdgeInsets.all(15),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -266,6 +273,11 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
+                                      FinRouteAvatar(
+                                        name: loan.name,
+                                        settled: tone == LoanStatusTone.paidOff,
+                                      ),
+                                      const SizedBox(width: 11),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
@@ -273,9 +285,14 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                           children: [
                                             Text(
                                               loan.name,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.titleMedium,
+                                              style:
+                                                  Theme.of(
+                                                        context,
+                                                      ).textTheme.titleMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
                                             ),
                                             const SizedBox(height: 4),
                                             Wrap(
@@ -398,12 +415,10 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                           children: [
                                             Icon(
                                               expanded
-                                                  ? Icons
-                                                        .keyboard_arrow_up_rounded
-                                                  : Icons
-                                                        .keyboard_arrow_down_rounded,
-                                              size: 16,
-                                              color: AppColors.routeBlue,
+                                                  ? LucideIcons.chevronUp
+                                                  : LucideIcons.chevronDown,
+                                              size: 15,
+                                              color: AppColors.heritageEmerald,
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
@@ -412,7 +427,8 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                                   .textTheme
                                                   .labelSmall
                                                   ?.copyWith(
-                                                    color: AppColors.routeBlue,
+                                                    color: AppColors
+                                                        .heritageEmerald,
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                             ),
@@ -458,7 +474,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                           label: l10n.actionRestore,
                                           variant:
                                               FinRouteButtonVariant.secondary,
-                                          icon: Icons.restore_rounded,
+                                          icon: LucideIcons.archiveRestore,
                                           compact: true,
                                           onPressed: () => unawaited(
                                             context
@@ -509,20 +525,26 @@ class _ArchiveFilterChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadii.badge,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 170),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.surface,
+          gradient: selected ? AppColors.primaryActionGradient : null,
+          color: selected ? null : context.palette.surface,
           borderRadius: AppRadii.badge,
           border: Border.all(
-            color: selected ? AppColors.ink : AppColors.rule,
+            color: selected ? Colors.transparent : context.palette.rule,
           ),
+          boxShadow: selected ? AppColors.pillShadow : null,
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: selected ? Colors.white : AppColors.inkSecondary,
+            color: selected ? Colors.white : context.palette.inkSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -535,12 +557,12 @@ class _ArchiveMetric extends StatelessWidget {
   const _ArchiveMetric({
     required this.label,
     required this.value,
-    this.color = AppColors.ink,
+    this.color,
   });
 
   final String label;
   final String value;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -564,7 +586,7 @@ class _ArchiveMetric extends StatelessWidget {
             style: AppTypography.amount(
               context,
               fontSize: 13.5,
-              color: color,
+              color: color ?? context.palette.ink,
             ),
           ),
         ),

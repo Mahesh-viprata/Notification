@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class TourStepItem {
   const TourStepItem({
@@ -53,10 +54,10 @@ abstract final class GuidedTourCatalog {
       minutes: 2,
       titleEn: 'Welcome & top bar',
       titleTe: 'స్వాగతం మరియు పై బార్',
-      icon: Icons.waving_hand_outlined,
+      icon: LucideIcons.bookOpen,
       steps: [
         TourStepItem(
-          icon: Icons.menu_book_outlined,
+          icon: LucideIcons.bookOpen,
           titleEn: 'Welcome to FinRoute Collect',
           titleTe: 'FinRoute Collect కు స్వాగతం',
           bodyEn:
@@ -65,7 +66,7 @@ abstract final class GuidedTourCatalog {
               'ఈ గైడ్ యాప్‌లోని ప్రతి భాగాన్ని చూపిస్తుంది. ఇది చూపిస్తుంది మాత్రమే: గైడ్ నడుస్తున్నప్పుడు ఏదీ మారదు, సేవ్ కాదు.',
         ),
         TourStepItem(
-          icon: Icons.cloud_done_outlined,
+          icon: LucideIcons.cloudCheck,
           titleEn: 'Live save status',
           titleTe: 'సేవ్ స్థితి',
           bodyEn:
@@ -76,7 +77,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'పై బార్',
         ),
         TourStepItem(
-          icon: Icons.translate_rounded,
+          icon: LucideIcons.languages,
           titleEn: 'Telugu or English anytime',
           titleTe: 'తెలుగు లేదా ఇంగ్లీష్',
           bodyEn:
@@ -93,10 +94,10 @@ abstract final class GuidedTourCatalog {
       minutes: 2,
       titleEn: 'Quick weekly collect',
       titleTe: 'త్వరిత వారపు వసూలు',
-      icon: Icons.bolt_rounded,
+      icon: LucideIcons.zap,
       steps: [
         TourStepItem(
-          icon: Icons.calendar_today_outlined,
+          icon: LucideIcons.calendar,
           titleEn: 'Pick your collection week',
           titleTe: 'వసూలు వారం ఎంచుకోండి',
           bodyEn:
@@ -107,7 +108,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'వసూలు ట్యాబ్',
         ),
         TourStepItem(
-          icon: Icons.flash_on_rounded,
+          icon: LucideIcons.zap,
           titleEn: 'One-tap Last wk & Clear presets',
           titleTe: 'గత వారం & పూర్తి బకాయి చిప్స్',
           bodyEn:
@@ -124,10 +125,10 @@ abstract final class GuidedTourCatalog {
       minutes: 3,
       titleEn: 'The ledger & full matrix',
       titleTe: 'లెడ్జర్ మరియు పూర్తి పట్టిక',
-      icon: Icons.receipt_long_outlined,
+      icon: LucideIcons.receiptText,
       steps: [
         TourStepItem(
-          icon: Icons.analytics_outlined,
+          icon: LucideIcons.trendingUp,
           titleEn: 'Live summary KPIs',
           titleTe: 'సారాంశ కార్డులు',
           bodyEn:
@@ -138,7 +139,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'లెడ్జర్ ట్యాబ్',
         ),
         TourStepItem(
-          icon: Icons.grid_on_rounded,
+          icon: LucideIcons.table2,
           titleEn: 'Cards & sticky Full table view',
           titleTe: 'జాబితా & పూర్తి పట్టిక',
           bodyEn:
@@ -149,7 +150,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'లెడ్జర్ ట్యాబ్',
         ),
         TourStepItem(
-          icon: Icons.person_outline_rounded,
+          icon: LucideIcons.user,
           titleEn: 'Borrower quick sheet',
           titleTe: 'కస్టమర్ వివరాల షీట్',
           bodyEn:
@@ -166,10 +167,10 @@ abstract final class GuidedTourCatalog {
       minutes: 1,
       titleEn: 'Adding customers, villages & weeks',
       titleTe: 'కస్టమర్లు, గ్రామాలు, వారాలు జోడించడం',
-      icon: Icons.person_add_alt_1_outlined,
+      icon: LucideIcons.userPlus,
       steps: [
         TourStepItem(
-          icon: Icons.person_add_alt_1_outlined,
+          icon: LucideIcons.userPlus,
           titleEn: 'Add customers & villages',
           titleTe: 'కస్టమర్ మరియు గ్రామం జోడించండి',
           bodyEn:
@@ -180,7 +181,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'మరిన్ని → రూట్ నిర్వహణ',
         ),
         TourStepItem(
-          icon: Icons.date_range_outlined,
+          icon: LucideIcons.calendarRange,
           titleEn: 'Weekly columns & +7 day dates',
           titleTe: 'వారపు కాలమ్‌లు & +7 రోజుల తేదీలు',
           bodyEn:
@@ -197,10 +198,10 @@ abstract final class GuidedTourCatalog {
       minutes: 2,
       titleEn: 'Weekly cash settlement',
       titleTe: 'వారపు నగదు లెక్క',
-      icon: Icons.account_balance_wallet_outlined,
+      icon: LucideIcons.wallet,
       steps: [
         TourStepItem(
-          icon: Icons.calculate_outlined,
+          icon: LucideIcons.calculator,
           titleEn: 'Rolling opening & closing cash',
           titleTe: 'మునుపటి మరియు నికర చేతిలో నగదు',
           bodyEn:
@@ -211,7 +212,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'నగదు ట్యాబ్',
         ),
         TourStepItem(
-          icon: Icons.menu_book_rounded,
+          icon: LucideIcons.bookOpen,
           titleEn: 'Cash book overview',
           titleTe: 'నగదు పుస్తకం',
           bodyEn:
@@ -228,10 +229,10 @@ abstract final class GuidedTourCatalog {
       minutes: 1,
       titleEn: 'Working without signal',
       titleTe: 'సిగ్నల్ లేకుండా పని చేయడం',
-      icon: Icons.wifi_off_rounded,
+      icon: LucideIcons.wifiOff,
       steps: [
         TourStepItem(
-          icon: Icons.sync_rounded,
+          icon: LucideIcons.refreshCw,
           titleEn: 'Phone-first FIFO sync',
           titleTe: 'ఫోన్‌లో ముందు సేవ్, క్రమంలో సింక్',
           bodyEn:
@@ -240,7 +241,7 @@ abstract final class GuidedTourCatalog {
               'ప్రతి చెల్లింపు ముందు ఫోన్‌లో సేవ్ అవుతుంది. సిగ్నల్ వచ్చాక, మీరు చేసిన క్రమంలోనే మార్పులు మీ డేటాబేస్‌కు చేరుతాయి.',
         ),
         TourStepItem(
-          icon: Icons.shield_outlined,
+          icon: LucideIcons.shieldCheck,
           titleEn: 'Safe sign-out protection',
           titleTe: 'సైన్ అవుట్ చేసే ముందు రక్షణ',
           bodyEn:
@@ -255,10 +256,10 @@ abstract final class GuidedTourCatalog {
       minutes: 2,
       titleEn: 'Renewals, archive & 4-month periods',
       titleTe: 'పునరుద్ధరణ, ఆర్కైవ్ & 4 నెలల కాలాలు',
-      icon: Icons.calendar_view_month_outlined,
+      icon: LucideIcons.calendarRange,
       steps: [
         TourStepItem(
-          icon: Icons.inventory_2_outlined,
+          icon: LucideIcons.archive,
           titleEn: 'Renewals & Loan Archive',
           titleTe: 'పునరుద్ధరణ & లోన్ ఆర్కైవ్',
           bodyEn:
@@ -269,7 +270,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'మరిన్ని → లోన్ ఆర్కైవ్',
         ),
         TourStepItem(
-          icon: Icons.lock_clock_outlined,
+          icon: LucideIcons.lock,
           titleEn: 'Closing 4-month periods',
           titleTe: '4 నెలల కాలాన్ని మూసివేయడం',
           bodyEn:
@@ -286,10 +287,10 @@ abstract final class GuidedTourCatalog {
       minutes: 2,
       titleEn: 'History, exports & security',
       titleTe: 'చరిత్ర, ఎగుమతులు & భద్రత',
-      icon: Icons.verified_user_outlined,
+      icon: LucideIcons.shieldCheck,
       steps: [
         TourStepItem(
-          icon: Icons.history_rounded,
+          icon: LucideIcons.history,
           titleEn: 'Immutable change history',
           titleTe: 'మార్పుల చరిత్ర',
           bodyEn:
@@ -300,7 +301,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'మరిన్ని → మార్పుల చరిత్ర',
         ),
         TourStepItem(
-          icon: Icons.download_outlined,
+          icon: LucideIcons.download,
           titleEn: 'PDF, Excel CSV & full JSON backup',
           titleTe: 'PDF, Excel CSV & పూర్తి JSON బ్యాకప్',
           bodyEn:
@@ -311,7 +312,7 @@ abstract final class GuidedTourCatalog {
           tabHintTe: 'మరిన్ని → ఎగుమతులు & బ్యాకప్',
         ),
         TourStepItem(
-          icon: Icons.phonelink_lock_rounded,
+          icon: LucideIcons.smartphone,
           titleEn: 'One phone at a time',
           titleTe: 'ఒకసారి ఒక ఫోన్ మాత్రమే',
           bodyEn:

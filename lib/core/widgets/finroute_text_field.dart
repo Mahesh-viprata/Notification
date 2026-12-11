@@ -5,9 +5,7 @@ import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Focus-reactive fintech text field with aligned label row, optional trailing
-/// action (e.g. "Forgot password?"), subtle surface fill shift, and leading
-/// icon tinting on focus.
+/// Focus-reactive fintech text field adapting cleanly across Light & Dark modes.
 class FinRouteTextField extends StatefulWidget {
   const FinRouteTextField({
     required this.label,
@@ -106,6 +104,7 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
 
     final effectivePrefix =
@@ -115,8 +114,8 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
                 padding: const EdgeInsets.only(left: 14, right: 10),
                 child: Icon(
                   widget.prefixIconData,
-                  size: 19,
-                  color: _hasFocus ? AppColors.routeBlue : AppColors.slate,
+                  size: 18,
+                  color: _hasFocus ? p.accent : p.slate,
                 ),
               )
             : null);
@@ -133,15 +132,15 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
                 overflow: TextOverflow.ellipsis,
                 text: TextSpan(
                   style: textTheme.labelMedium?.copyWith(
-                    color: _hasFocus ? AppColors.ink : AppColors.inkSecondary,
+                    color: _hasFocus ? p.ink : p.inkSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                   children: [
                     TextSpan(text: widget.label),
                     if (widget.requiredField)
-                      const TextSpan(
+                      TextSpan(
                         text: ' *',
-                        style: TextStyle(color: AppColors.danger),
+                        style: TextStyle(color: p.danger),
                       ),
                   ],
                 ),
@@ -170,7 +169,7 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
           onFieldSubmitted: widget.onFieldSubmitted,
           onTap: widget.onTap,
           style: textTheme.bodyLarge?.copyWith(
-            color: AppColors.ink,
+            color: p.ink,
             fontSize: 14.5,
           ),
           decoration: InputDecoration(
@@ -178,7 +177,7 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
             helperText: widget.helperText,
             errorText: widget.errorText,
             filled: true,
-            fillColor: _hasFocus ? AppColors.surface : AppColors.paper,
+            fillColor: _hasFocus ? p.surface : p.surfaceInput,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 14,
@@ -190,14 +189,11 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
             suffixIcon: widget.suffixIcon,
             enabledBorder: OutlineInputBorder(
               borderRadius: AppRadii.input,
-              borderSide: const BorderSide(color: Color(0xFFDCE3EC)),
+              borderSide: BorderSide(color: p.rule),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: AppRadii.input,
-              borderSide: const BorderSide(
-                color: AppColors.routeBlue,
-                width: 1.6,
-              ),
+              borderSide: BorderSide(color: p.accent, width: 1.7),
             ),
           ),
         ),
@@ -207,7 +203,7 @@ class _FinRouteTextFieldState extends State<FinRouteTextField> {
 }
 
 /// Compact rupee amount input aligned to button height (46 dp) with tabular
-/// numerals and right-aligned decimal keypad.
+/// numerals, paid emerald glow, and Light/Dark adaptation.
 class FinRouteAmountField extends StatelessWidget {
   const FinRouteAmountField({
     super.key,
@@ -238,6 +234,7 @@ class FinRouteAmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final pattern = allowNegative
         ? RegExp(r'^-?\d*\.?\d{0,2}')
         : RegExp(r'^\d*\.?\d{0,2}');
@@ -257,7 +254,7 @@ class FinRouteAmountField extends StatelessWidget {
         inputFormatters: [FilteringTextInputFormatter.allow(pattern)],
         style: AppTypography.amount(
           context,
-          color: highlightedPaid ? AppColors.paidDark : AppColors.ink,
+          color: highlightedPaid ? p.paidDark : p.ink,
         ),
         onChanged: onChanged,
         onFieldSubmitted: onSubmitted,
@@ -268,7 +265,7 @@ class FinRouteAmountField extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: 12,
           ),
-          fillColor: highlightedPaid ? AppColors.surface : AppColors.paper,
+          fillColor: highlightedPaid ? p.paidSoft : p.surfaceInput,
           prefixIcon: Padding(
             padding: const EdgeInsets.only(
               left: AppSpacing.md,
@@ -280,7 +277,7 @@ class FinRouteAmountField extends StatelessWidget {
                 context,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: highlightedPaid ? AppColors.paid : AppColors.slate,
+                color: highlightedPaid ? p.paid : p.slate,
               ),
             ),
           ),
@@ -288,9 +285,14 @@ class FinRouteAmountField extends StatelessWidget {
           enabledBorder: OutlineInputBorder(
             borderRadius: AppRadii.input,
             borderSide: BorderSide(
-              color: highlightedPaid
-                  ? AppColors.paidBorder
-                  : AppColors.ruleStrong,
+              color: highlightedPaid ? p.paidBorder : p.rule,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: AppRadii.input,
+            borderSide: BorderSide(
+              color: highlightedPaid ? p.paid : p.accent,
+              width: 1.7,
             ),
           ),
         ),
@@ -305,7 +307,7 @@ class FinRouteAmountField extends StatelessWidget {
         Text(
           label!,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.inkSecondary,
+            color: p.inkSecondary,
           ),
         ),
         const SizedBox(height: 6),

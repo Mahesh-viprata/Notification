@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 enum LoanStatusTone { active, paidOff, archived, deleted }
 
-/// Clean borderless tinted badge for loan statuses.
+/// Crisp adaptive status badge with glowing semantic dot across Light & Dark.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     required this.tone,
@@ -19,30 +19,31 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final p = context.palette;
     final (String label, Color fg, Color bg, Color dotColor) = switch (tone) {
       LoanStatusTone.active => (
         customLabel ?? l10n.statusActive,
-        AppColors.waitingDark,
-        AppColors.waitingSoft,
-        AppColors.waiting,
+        p.waitingDark,
+        p.waitingSoft,
+        p.waiting,
       ),
       LoanStatusTone.paidOff => (
         customLabel ?? l10n.statusPaidOff,
-        AppColors.paidDark,
-        AppColors.paidSoft,
-        AppColors.paid,
+        p.paidDark,
+        p.paidSoft,
+        p.paid,
       ),
       LoanStatusTone.archived => (
         customLabel ?? l10n.statusArchived,
-        AppColors.inkSecondary,
-        AppColors.surfaceSubtle,
-        AppColors.slate,
+        p.slate,
+        p.surfaceSubtle,
+        p.slateMuted,
       ),
       LoanStatusTone.deleted => (
         customLabel ?? l10n.statusDeleted,
-        AppColors.dangerDark,
-        AppColors.dangerSoft,
-        AppColors.danger,
+        p.dangerDark,
+        p.dangerSoft,
+        p.danger,
       ),
     };
 
@@ -56,8 +57,8 @@ class StatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 6,
-            height: 6,
+            width: 5.5,
+            height: 5.5,
             decoration: BoxDecoration(
               color: dotColor,
               shape: BoxShape.circle,
@@ -68,7 +69,7 @@ class StatusPill extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: fg,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -79,7 +80,7 @@ class StatusPill extends StatelessWidget {
 
 enum SyncVisualState { saved, syncing, waiting, attention }
 
-/// Calm, compact header pill communicating cloud & outbox sync confidence.
+/// Luminous header pill communicating live cloud & outbox sync confidence.
 class SyncStatusPill extends StatelessWidget {
   const SyncStatusPill({
     required this.state,
@@ -94,34 +95,28 @@ class SyncStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final (Color fg, Color bg, Color dotColor) = switch (state) {
-      SyncVisualState.saved => (
-        AppColors.paidDark,
-        AppColors.paidSoft,
-        AppColors.paid,
-      ),
-      SyncVisualState.syncing => (
-        AppColors.waitingDark,
-        AppColors.waitingSoft,
-        AppColors.waiting,
-      ),
-      SyncVisualState.waiting => (
-        AppColors.waitingDark,
-        AppColors.waitingSoft,
-        AppColors.waiting,
-      ),
-      SyncVisualState.attention => (
-        AppColors.dangerDark,
-        AppColors.dangerSoft,
-        AppColors.danger,
-      ),
+      SyncVisualState.saved => (p.paidDark, p.paidSoft, p.paid),
+      SyncVisualState.syncing => (p.waitingDark, p.waitingSoft, p.waiting),
+      SyncVisualState.waiting => (p.waitingDark, p.waitingSoft, p.waiting),
+      SyncVisualState.attention => (p.dangerDark, p.dangerSoft, p.danger),
     };
 
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    final pill = AnimatedContainer(
+      height: 32,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: AppRadii.badge,
+        border: Border.all(
+          color: dotColor.withValues(alpha: p.isDark ? 0.35 : 0.24),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -134,7 +129,7 @@ class SyncStatusPill extends StatelessWidget {
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               label,
@@ -142,7 +137,7 @@ class SyncStatusPill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: fg,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
