@@ -1,0 +1,13 @@
+# Copy this file to android/key.properties (never commit android/key.properties or *.jks!).
+#
+# Generate a new Play Store upload keystore once with:
+#   keytool -genkey -v -keystore android/app/upload-keystore.jks -storetype JKS \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+#
+# Then fill in your credentials below and build with:
+#   flutter build appbundle --release --dart-define-from-file=.env
+
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=upload
+storeFile=app/upload-keystore.jks

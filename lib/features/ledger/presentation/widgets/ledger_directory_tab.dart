@@ -5,6 +5,7 @@ import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/utils/borrower_actions.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:finroute_collect/features/ledger/domain/entities/ledger_models.dart';
@@ -47,9 +48,11 @@ class LedgerDirectoryTab extends StatefulWidget {
     required this.onExportBackup,
     required this.onJumpToCashWeek,
     this.busyExportKey,
+    this.scrollController,
     super.key,
   });
 
+  final ScrollController? scrollController;
   final ValueChanged<LedgerCustomer> onOpenCustomerSheet;
   final void Function({String? villageRowId, String? villageName})
   onOpenAddCustomer;
@@ -407,6 +410,7 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
           onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
           child: SlidableAutoCloseBehavior(
             child: CustomScrollView(
+              controller: widget.scrollController,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -537,6 +541,18 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                           isFirstInGroup: custItem.isFirstInGroup,
                           isLastInGroup: custItem.isLastInGroup,
                           onTap: () => widget.onOpenCustomerSheet(cust),
+                          onLongPress: () => unawaited(
+                            BorrowerActions.showLongPressMenu(
+                              context,
+                              customer: cust,
+                              activeWeek: state.activeCollectWeek,
+                              previousWeek: state.previousCollectWeek,
+                              onOpenDetails: () =>
+                                  widget.onOpenCustomerSheet(cust),
+                              onEdit: () => widget.onOpenEditCustomer(cust),
+                              onRenew: () => widget.onOpenRenewCustomer(cust),
+                            ),
+                          ),
                           onEdit: () => widget.onOpenEditCustomer(cust),
                           onCall: PhoneFormatter.hasDialablePhone(cust.phone)
                               ? () => unawaited(
@@ -1303,6 +1319,7 @@ class _BorrowerDirectoryRow extends StatelessWidget {
     required this.onRenew,
     required this.onMoveUp,
     required this.onMoveDown,
+    this.onLongPress,
     this.onCall,
     this.onWhatsApp,
   });
@@ -1313,6 +1330,7 @@ class _BorrowerDirectoryRow extends StatelessWidget {
   final bool isFirstInGroup;
   final bool isLastInGroup;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback onEdit;
   final VoidCallback? onCall;
   final VoidCallback? onWhatsApp;
@@ -1367,6 +1385,7 @@ class _BorrowerDirectoryRow extends StatelessWidget {
             const Divider(height: 1, indent: 62, endIndent: 14),
           InkWell(
             onTap: onTap,
+            onLongPress: reorderMode ? null : onLongPress,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 14,

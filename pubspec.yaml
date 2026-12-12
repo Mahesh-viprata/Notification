@@ -28,11 +28,13 @@ dependencies:
   go_router: ^18.2.0
   http: ^1.6.0
   intl: ^0.20.2
+  local_auth: ^3.0.3
   lucide_icons_flutter: ^4.0.5
   package_info_plus: ^10.2.2
   path_provider: ^2.1.6
   pdf: ^3.13.1
   printing: ^5.15.1
+  qr_flutter: ^4.1.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   shimmer: ^3.0.0
@@ -56,6 +58,7 @@ flutter:
 
   assets:
     - assets/finroute_logo.png
+    - assets/finroute_emblem.png
     - assets/fonts/NotoSansTelugu-Regular.ttf
     - assets/fonts/NotoSansTelugu-Bold.ttf
     - assets/fonts/Inter-Regular.ttf

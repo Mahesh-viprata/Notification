@@ -3,6 +3,7 @@ import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/theme/privacy_cubit.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:finroute_collect/core/widgets/finroute_surface_kit.dart';
@@ -34,6 +35,7 @@ class RuledSummaryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final p = context.palette;
+    final hideAmounts = context.isPrivacyMode;
     final textTheme = Theme.of(context).textTheme;
     final negativeCash = netCashInHand < 0;
     final progress = totalPayable > 0
@@ -66,6 +68,8 @@ class RuledSummaryPanel extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  const VaultPrivacyToggleButton(size: 28),
+                  const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -137,7 +141,9 @@ class RuledSummaryPanel extends StatelessWidget {
               Expanded(
                 child: _MetricCell(
                   label: l10n.kpiOriginalCapital,
-                  value: CurrencyFormatter.formatInr(originalCapital),
+                  value: hideAmounts
+                      ? '₹ ••,•••'
+                      : CurrencyFormatter.formatInr(originalCapital),
                   valueColor: p.ink,
                   dotColor: p.accent,
                 ),
@@ -146,7 +152,9 @@ class RuledSummaryPanel extends StatelessWidget {
               Expanded(
                 child: _MetricCell(
                   label: l10n.kpiTotalPayable,
-                  value: CurrencyFormatter.formatInr(totalPayable),
+                  value: hideAmounts
+                      ? '₹ ••,•••'
+                      : CurrencyFormatter.formatInr(totalPayable),
                   valueColor: p.ink,
                   dotColor: p.violet,
                 ),
@@ -162,7 +170,9 @@ class RuledSummaryPanel extends StatelessWidget {
               Expanded(
                 child: _MetricCell(
                   label: l10n.kpiTotalCollections,
-                  value: CurrencyFormatter.formatInr(totalCollections),
+                  value: hideAmounts
+                      ? '₹ ••,•••'
+                      : CurrencyFormatter.formatInr(totalCollections),
                   valueColor: p.paid,
                   dotColor: p.paid,
                 ),
@@ -171,7 +181,9 @@ class RuledSummaryPanel extends StatelessWidget {
               Expanded(
                 child: _MetricCell(
                   label: l10n.kpiNetCash,
-                  value: CurrencyFormatter.formatInr(netCashInHand),
+                  value: hideAmounts
+                      ? '₹ ••,•••'
+                      : CurrencyFormatter.formatInr(netCashInHand),
                   valueColor: negativeCash ? p.danger : p.ink,
                   dotColor: negativeCash ? p.danger : p.waiting,
                 ),

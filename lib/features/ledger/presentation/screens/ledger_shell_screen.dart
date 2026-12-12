@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:finroute_collect/core/di/injection.dart';
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/router/app_routes.dart';
+import 'package:finroute_collect/core/security/app_lock_cubit.dart';
 import 'package:finroute_collect/core/storage/app_preferences.dart';
 import 'package:finroute_collect/core/sync/outbox_models.dart';
 import 'package:finroute_collect/core/sync/sync_cubit.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/theme/privacy_cubit.dart';
 import 'package:finroute_collect/core/theme/theme_cubit.dart';
+import 'package:finroute_collect/core/utils/route_summary_formatter.dart';
 import 'package:finroute_collect/core/utils/week_date_utils.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:finroute_collect/features/auth/domain/entities/operator_session.dart';
@@ -31,6 +34,7 @@ import 'package:finroute_collect/features/ledger/presentation/widgets/sync_statu
 import 'package:finroute_collect/features/tour/presentation/screens/guided_tour_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -49,16 +53,80 @@ class LedgerShellScreen extends StatefulWidget {
 class _LedgerShellScreenState extends State<LedgerShellScreen> {
   int _selectedIndex = 0;
   final Set<int> _mountedTabs = <int>{0};
+  final List<ScrollController> _tabScrollControllers =
+      List<ScrollController>.generate(
+        4,
+        (_) => ScrollController(),
+      );
+  DateTime? _lastBackPressAt;
   bool _forcedPromptShown = false;
   String? _busyExportKey;
   String? _dismissedPlanDateOverride;
 
+  @override
+  void dispose() {
+    for (final ctrl in _tabScrollControllers) {
+      ctrl.dispose();
+    }
+    super.dispose();
+  }
+
+  void _scrollTabToTop(int index) {
+    if (index < 0 || index >= _tabScrollControllers.length) return;
+    final ctrl = _tabScrollControllers[index];
+    if (!ctrl.hasClients || ctrl.offset <= 4) return;
+    unawaited(HapticFeedback.selectionClick());
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      ctrl.jumpTo(0);
+    } else {
+      unawaited(
+        ctrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 340),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
+
   void _selectTab(int index) {
-    if (_selectedIndex == index && _mountedTabs.contains(index)) return;
+    if (_selectedIndex == index && _mountedTabs.contains(index)) {
+      _scrollTabToTop(index);
+      return;
+    }
     setState(() {
       _mountedTabs.add(index);
       _selectedIndex = index;
     });
+  }
+
+  void _handleBackNavigation() {
+    if (_selectedIndex != 0) {
+      unawaited(HapticFeedback.selectionClick());
+      _selectTab(0);
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBackPressAt != null &&
+        now.difference(_lastBackPressAt!) < const Duration(seconds: 2)) {
+      unawaited(SystemNavigator.pop());
+      return;
+    }
+    _lastBackPressAt = now;
+    final isTelugu = context.isTelugu;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(
+            isTelugu
+                ? 'నిష్క్రమించడానికి మరోసారి బ్యాక్ నొక్కండి'
+                : 'Press back again to exit',
+          ),
+        ),
+      );
   }
 
   @override
@@ -285,6 +353,7 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   RepaintBoundary(
                     child: QuickCollectTab(
                       businessName: businessName,
+                      scrollController: _tabScrollControllers[0],
                       onOpenCustomerSheet: _openCustomerQuickSheet,
                       onOpenAddCustomer: _openAddCustomer,
                       onOpenAddWeek: () =>
@@ -297,6 +366,7 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   if (_mountedTabs.contains(1))
                     RepaintBoundary(
                       child: LedgerDirectoryTab(
+                        scrollController: _tabScrollControllers[1],
                         onOpenCustomerSheet: _openCustomerQuickSheet,
                         onOpenAddCustomer: _openAddCustomer,
                         onOpenEditCustomer: (c) => unawaited(
@@ -390,14 +460,17 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   else
                     const SizedBox.shrink(),
                   if (_mountedTabs.contains(2))
-                    const RepaintBoundary(
-                      child: WeeklyCashTab(),
+                    RepaintBoundary(
+                      child: WeeklyCashTab(
+                        scrollController: _tabScrollControllers[2],
+                      ),
                     )
                   else
                     const SizedBox.shrink(),
                   if (_mountedTabs.contains(3))
                     RepaintBoundary(
                       child: _MoreTab(
+                        scrollController: _tabScrollControllers[3],
                         session: session,
                         businessName: businessName,
                         onOpenLenderProfile: () => unawaited(
@@ -513,79 +586,87 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   ),
               ];
 
-              return FinRouteGlassBackdrop(
-                child: Scaffold(
-                  backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
-                  extendBody: true,
-                  appBar: AppBar(
-                    automaticallyImplyLeading: false,
-                    titleSpacing: 14,
-                    backgroundColor: p.isGlass ? Colors.transparent : null,
-                    flexibleSpace: p.isGlass
-                        ? const FinRouteGlassAppBarBackground()
-                        : null,
-                    // Logo-only AppBar branding per explicit operator preference.
-                    title: const FinRouteLogo(height: 28),
-                    actions: [
-                      BlocBuilder<SyncCubit, SyncStatusSnapshot>(
-                        builder: (context, sync) => _HeaderSyncPill(
-                          sync: sync,
-                          onTap: () =>
-                              unawaited(UnsentChangesSheet.show(context)),
+              return PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) {
+                    _handleBackNavigation();
+                  }
+                },
+                child: FinRouteGlassBackdrop(
+                  child: Scaffold(
+                    backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
+                    extendBody: true,
+                    appBar: AppBar(
+                      automaticallyImplyLeading: false,
+                      titleSpacing: 14,
+                      backgroundColor: p.isGlass ? Colors.transparent : null,
+                      flexibleSpace: p.isGlass
+                          ? const FinRouteGlassAppBarBackground()
+                          : null,
+                      // Logo-only AppBar branding per explicit operator preference.
+                      title: const FinRouteLogo(height: 28),
+                      actions: [
+                        BlocBuilder<SyncCubit, SyncStatusSnapshot>(
+                          builder: (context, sync) => _HeaderSyncPill(
+                            sync: sync,
+                            onTap: () =>
+                                unawaited(UnsentChangesSheet.show(context)),
+                          ),
                         ),
+                        const SizedBox(width: 6),
+                        const ThemeModeButton(),
+                        const SizedBox(width: 6),
+                        const LanguageToggle(),
+                        const SizedBox(width: 12),
+                      ],
+                      bottom: PreferredSize(
+                        preferredSize: const Size.fromHeight(2),
+                        child: ledgerState.isRefreshing
+                            ? LinearProgressIndicator(
+                                minHeight: 2,
+                                backgroundColor: p.isGlass
+                                    ? Colors.transparent
+                                    : p.rule,
+                                color: p.accent,
+                              )
+                            : Container(
+                                height: 1,
+                                color: p.isGlass ? Colors.transparent : p.rule,
+                              ),
                       ),
-                      const SizedBox(width: 6),
-                      const ThemeModeButton(),
-                      const SizedBox(width: 6),
-                      const LanguageToggle(),
-                      const SizedBox(width: 12),
-                    ],
-                    bottom: PreferredSize(
-                      preferredSize: const Size.fromHeight(2),
-                      child: ledgerState.isRefreshing
-                          ? LinearProgressIndicator(
-                              minHeight: 2,
-                              backgroundColor: p.isGlass
-                                  ? Colors.transparent
-                                  : p.rule,
-                              color: p.accent,
-                            )
-                          : Container(
-                              height: 1,
-                              color: p.isGlass ? Colors.transparent : p.rule,
-                            ),
                     ),
-                  ),
-                  body: Column(
-                    children: [
-                      ...statusBanners,
-                      Expanded(
-                        key: const ValueKey('shell_tab_expanded'),
-                        child: tabStage,
-                      ),
-                    ],
-                  ),
-                  bottomNavigationBar: FloatingGlassDock(
-                    selectedIndex: _selectedIndex,
-                    onSelected: _selectTab,
-                    items: [
-                      FloatingDockItem(
-                        icon: LucideIcons.zap,
-                        label: l10n.navCollect,
-                      ),
-                      FloatingDockItem(
-                        icon: LucideIcons.bookOpen,
-                        label: l10n.navLedger,
-                      ),
-                      FloatingDockItem(
-                        icon: LucideIcons.wallet,
-                        label: l10n.navCash,
-                      ),
-                      FloatingDockItem(
-                        icon: LucideIcons.layoutGrid,
-                        label: l10n.navMore,
-                      ),
-                    ],
+                    body: Column(
+                      children: [
+                        ...statusBanners,
+                        Expanded(
+                          key: const ValueKey('shell_tab_expanded'),
+                          child: tabStage,
+                        ),
+                      ],
+                    ),
+                    bottomNavigationBar: FloatingGlassDock(
+                      selectedIndex: _selectedIndex,
+                      onSelected: _selectTab,
+                      items: [
+                        FloatingDockItem(
+                          icon: LucideIcons.zap,
+                          label: l10n.navCollect,
+                        ),
+                        FloatingDockItem(
+                          icon: LucideIcons.bookOpen,
+                          label: l10n.navLedger,
+                        ),
+                        FloatingDockItem(
+                          icon: LucideIcons.wallet,
+                          label: l10n.navCash,
+                        ),
+                        FloatingDockItem(
+                          icon: LucideIcons.layoutGrid,
+                          label: l10n.navMore,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -875,8 +956,10 @@ class _MoreTab extends StatelessWidget {
     required this.onRefreshCloud,
     required this.onChangePassword,
     required this.onSignOut,
+    this.scrollController,
   });
 
+  final ScrollController? scrollController;
   final OperatorSession? session;
   final String businessName;
   final VoidCallback onOpenLenderProfile;
@@ -922,6 +1005,7 @@ class _MoreTab extends StatelessWidget {
           onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
           child: ListView(
             key: const ValueKey('more_tab_list'),
+            controller: scrollController,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 118),
             children: [
               // 1. Flagship Obsidian Gold Pass (Normal) / Crystal Liquid Glass Pass (Glass)
@@ -1347,6 +1431,31 @@ class _MoreTab extends StatelessWidget {
 
               // 4. Asymmetric Editorial 1 + 2 Reports Deck (Featured PDF + CSV/JSON)
               _FeaturedReportCard(
+                formatTag: isTelugu ? 'షేర్' : 'WA',
+                icon: LucideIcons.share2,
+                trailingIcon: LucideIcons.send,
+                title: isTelugu
+                    ? 'రోజువారీ వసూలు సారాంశం'
+                    : 'Share route summary',
+                subtitle: isTelugu
+                    ? 'ఈ వారం వసూలు & గ్రామాల వివరాలు'
+                    : 'End-of-day collection & village totals',
+                accent: p.paid,
+                accentSoft: p.paidSoft,
+                isBusy: false,
+                onTap: () => unawaited(
+                  RouteSummaryFormatter.shareSummary(
+                    businessName: businessName,
+                    activeWeek: ledgerState.activeCollectWeek,
+                    customers: ledgerState.openPeriodExportCustomers,
+                    kpis: kpis,
+                    generalLabel: l10n.quickCollectGeneral,
+                    isTelugu: isTelugu,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _FeaturedReportCard(
                 formatTag: 'PDF',
                 icon: LucideIcons.fileText,
                 title: l10n.actionExportPdf,
@@ -1453,6 +1562,8 @@ class _MoreTab extends StatelessWidget {
                 children: [
                   _InlineThemeRow(isTelugu: isTelugu),
                   _InlineSurfaceStyleRow(isTelugu: isTelugu),
+                  _InlinePrivacyRow(isTelugu: isTelugu),
+                  _InlineAppLockRow(isTelugu: isTelugu),
                   _ExecutiveRowTile(
                     icon: LucideIcons.store,
                     title: l10n.actionLenderDetails,
@@ -1754,10 +1865,12 @@ class _FeaturedReportCard extends StatelessWidget {
     required this.accentSoft,
     required this.isBusy,
     required this.onTap,
+    this.trailingIcon = LucideIcons.arrowDownToLine,
   });
 
   final String formatTag;
   final IconData icon;
+  final IconData trailingIcon;
   final String title;
   final String subtitle;
   final Color accent;
@@ -1865,7 +1978,7 @@ class _FeaturedReportCard extends StatelessWidget {
                               ),
                             )
                           : Icon(
-                              LucideIcons.arrowDownToLine,
+                              trailingIcon,
                               size: 16,
                               color: accent,
                             ),
@@ -2159,6 +2272,208 @@ class _InlineSurfaceStyleRow extends StatelessWidget {
                 value: UiSurfaceStyle.glass,
                 label: isTelugu ? 'గ్లాస్' : 'Glass',
                 icon: LucideIcons.sparkles,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Inline Discreet / Privacy Mode switcher (`Show` vs `Hide` rupee totals).
+class _InlinePrivacyRow extends StatelessWidget {
+  const _InlinePrivacyRow({required this.isTelugu});
+
+  final bool isTelugu;
+
+  @override
+  Widget build(BuildContext context) {
+    PrivacyCubit? privacyCubit;
+    try {
+      privacyCubit = context.watch<PrivacyCubit>();
+    } on Object {
+      privacyCubit = null;
+    }
+    if (privacyCubit == null) return const SizedBox.shrink();
+
+    final p = context.palette;
+    final hidden = privacyCubit.state;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        children: [
+          FinRouteIconBadge(
+            icon: hidden ? LucideIcons.eyeOff : LucideIcons.eye,
+            color: hidden ? p.waiting : p.paid,
+            backgroundColor: hidden ? p.waitingSoft : p.paidSoft,
+            iconSize: 17.5,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isTelugu ? 'ప్రైవసీ మోడ్' : 'Privacy mode',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    color: p.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  hidden
+                      ? (isTelugu ? 'మొత్తాలు దాచబడ్డాయి' : 'Totals masked')
+                      : (isTelugu ? 'మొత్తాలు కనిపిస్తాయి' : 'Totals visible'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: p.slateMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FinRouteSegmentedControl<bool>(
+            height: 34,
+            selectedValue: hidden,
+            onChanged: (v) => unawaited(privacyCubit!.setEnabled(enabled: v)),
+            options: [
+              FinRouteSegmentOption<bool>(
+                value: false,
+                label: isTelugu ? 'చూపు' : 'Show',
+                icon: LucideIcons.eye,
+              ),
+              FinRouteSegmentOption<bool>(
+                value: true,
+                label: isTelugu ? 'దాచు' : 'Hide',
+                icon: LucideIcons.eyeOff,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineAppLockRow extends StatelessWidget {
+  const _InlineAppLockRow({required this.isTelugu});
+
+  final bool isTelugu;
+
+  Future<void> _toggle(
+    BuildContext context,
+    AppLockCubit cubit,
+    bool enable,
+  ) async {
+    final reason = enable
+        ? (isTelugu
+              ? 'యాప్ లాక్ ఆన్ చేయడానికి వేలిముద్ర లేదా పిన్ ధృవీకరించండి'
+              : 'Verify fingerprint or phone PIN to enable App Lock')
+        : (isTelugu
+              ? 'యాప్ లాక్ ఆఫ్ చేయడానికి వేలిముద్ర లేదా పిన్ ధృవీకరించండి'
+              : 'Verify fingerprint or phone PIN to turn off App Lock');
+    final outcome = await cubit.setEnabled(
+      enabled: enable,
+      localizedReason: reason,
+    );
+    if (!context.mounted) return;
+    if (outcome == AppLockAuthOutcome.unavailable) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isTelugu
+                  ? 'ముందుగా ఫోన్ సెట్టింగ్స్‌లో వేలిముద్ర లేదా స్క్రీన్ లాక్ సెట్ చేయండి.'
+                  : 'Set up a fingerprint or screen lock in phone settings first.',
+            ),
+          ),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    AppLockCubit? lockCubit;
+    try {
+      lockCubit = context.watch<AppLockCubit>();
+    } on Object {
+      lockCubit = null;
+    }
+    if (lockCubit == null) return const SizedBox.shrink();
+
+    final p = context.palette;
+    final enabled = lockCubit.state.enabled;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        children: [
+          FinRouteIconBadge(
+            icon: enabled
+                ? LucideIcons.fingerprintPattern
+                : LucideIcons.lockKeyholeOpen,
+            color: enabled ? p.accent : p.slate,
+            backgroundColor: enabled ? p.accentSoft : p.surfaceInput,
+            iconSize: 17.5,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isTelugu ? 'యాప్ లాక్' : 'App lock',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    color: p.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  enabled
+                      ? (isTelugu
+                            ? 'వేలిముద్ర / ఫోన్ పిన్ ఆన్'
+                            : 'Fingerprint & PIN active')
+                      : (isTelugu
+                            ? 'వేలిముద్ర / పిన్ రక్షణ'
+                            : 'Fingerprint & PIN'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: p.slateMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FinRouteSegmentedControl<bool>(
+            height: 34,
+            selectedValue: enabled,
+            onChanged: (v) => unawaited(_toggle(context, lockCubit!, v)),
+            options: [
+              FinRouteSegmentOption<bool>(
+                value: false,
+                label: isTelugu ? 'ఆఫ్' : 'Off',
+              ),
+              FinRouteSegmentOption<bool>(
+                value: true,
+                label: isTelugu ? 'ఆన్' : 'On',
+                icon: LucideIcons.fingerprintPattern,
               ),
             ],
           ),

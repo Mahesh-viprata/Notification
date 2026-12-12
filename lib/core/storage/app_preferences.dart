@@ -13,6 +13,9 @@ class AppPreferences {
   static const String _keyLanguage = 'finroute_preferred_language';
   static const String _keyThemeMode = 'finroute_theme_mode';
   static const String _keyUiStyle = 'finroute_ui_style';
+  static const String _keyPrivacyMode = 'finroute_privacy_mode';
+  static const String _keyAppLockEnabled = 'finroute_app_lock_enabled';
+  static const String _keyUpiIdPrefix = 'finroute_upi_id_';
   static const String _keyTermsAccepted = 'finroute_terms_accepted';
   static const String _keyLenderProfilePrefix = 'finroute_lender_profile_';
   static const String _keyPeriodSnoozePrefix = 'finroute_period_snooze_';
@@ -47,6 +50,28 @@ class AppPreferences {
   Future<void> setUiStyleCode(String code) async {
     if (code != 'normal' && code != 'glass') return;
     await _prefs.setString(_keyUiStyle, code);
+  }
+
+  bool get privacyMode => _prefs.getBool(_keyPrivacyMode) ?? false;
+
+  Future<void> setPrivacyMode({required bool enabled}) async {
+    await _prefs.setBool(_keyPrivacyMode, enabled);
+  }
+
+  bool get appLockEnabled => _prefs.getBool(_keyAppLockEnabled) ?? false;
+
+  Future<void> setAppLockEnabled({required bool enabled}) async {
+    await _prefs.setBool(_keyAppLockEnabled, enabled);
+  }
+
+  String getOperatorUpiId(String email) {
+    final key = '$_keyUpiIdPrefix${email.trim().toLowerCase()}';
+    return _prefs.getString(key) ?? '';
+  }
+
+  Future<void> setOperatorUpiId(String email, String upiId) async {
+    final key = '$_keyUpiIdPrefix${email.trim().toLowerCase()}';
+    await _prefs.setString(key, upiId.trim());
   }
 
   bool get termsAccepted => _prefs.getBool(_keyTermsAccepted) ?? false;

@@ -4,6 +4,7 @@ import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/theme/privacy_cubit.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:finroute_collect/features/ledger/domain/entities/ledger_models.dart';
@@ -16,7 +17,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Enterprise Treasury Weekly Cash Settlement & Cash Book screen.
 class WeeklyCashTab extends StatefulWidget {
-  const WeeklyCashTab({super.key});
+  const WeeklyCashTab({this.scrollController, super.key});
+
+  final ScrollController? scrollController;
 
   @override
   State<WeeklyCashTab> createState() => _WeeklyCashTabState();
@@ -187,6 +190,7 @@ class _WeeklyCashTabState extends State<WeeklyCashTab> {
         final liveNet = livePrev + liveCollections - totalOutflow;
 
         final p = context.palette;
+        final hideAmounts = context.isPrivacyMode;
         return RefreshIndicator(
           color: p.accent,
           onRefresh: () async {
@@ -194,6 +198,7 @@ class _WeeklyCashTabState extends State<WeeklyCashTab> {
             await context.read<LedgerCubit>().refreshFromCloud();
           },
           child: ListView(
+            controller: widget.scrollController,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 134),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
@@ -333,133 +338,163 @@ class _WeeklyCashTabState extends State<WeeklyCashTab> {
                 const SizedBox(height: 12),
 
                 // Brushed Obsidian Treasury Waterfall Vault
-                FinRouteVaultCard(
-                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
-                  accentGlow: AppColors.vaultEmerald,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.cashNetClosing,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: AppColors.vaultMuted,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                // Swipe left/right to step between collection weeks.
+                GestureDetector(
+                  onHorizontalDragEnd: weeks.length > 1
+                      ? (details) {
+                          final vx = details.primaryVelocity ?? 0;
+                          if (vx.abs() < 240) return;
+                          final curIdx = weeks.indexWhere(
+                            (w) => w.id == activeWeek.id,
+                          );
+                          if (curIdx < 0) return;
+                          final nextIdx = curIdx + (vx > 0 ? -1 : 1);
+                          if (nextIdx < 0 || nextIdx >= weeks.length) return;
+                          unawaited(HapticFeedback.selectionClick());
+                          _loadedWeekId = null;
+                          context.read<LedgerCubit>().selectCashWeek(
+                            weeks[nextIdx].id,
+                          );
+                        }
+                      : null,
+                  child: FinRouteVaultCard(
+                    padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+                    accentGlow: AppColors.vaultEmerald,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.cashNetClosing,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: AppColors.vaultMuted,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
                             ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  (liveNet < 0
-                                          ? AppColors.danger
-                                          : AppColors.vaultEmerald)
-                                      .withValues(alpha: 0.16),
-                              borderRadius: AppRadii.badge,
-                              border: Border.all(
+                            const VaultPrivacyToggleButton(size: 28),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
                                 color:
                                     (liveNet < 0
                                             ? AppColors.danger
                                             : AppColors.vaultEmerald)
-                                        .withValues(alpha: 0.42),
+                                        .withValues(alpha: 0.16),
+                                borderRadius: AppRadii.badge,
+                                border: Border.all(
+                                  color:
+                                      (liveNet < 0
+                                              ? AppColors.danger
+                                              : AppColors.vaultEmerald)
+                                          .withValues(alpha: 0.42),
+                                ),
+                              ),
+                              child: Text(
+                                liveNet < 0
+                                    ? (isTelugu ? 'లోటు' : 'Deficit')
+                                    : (isTelugu ? 'సమతుల్యం' : 'In hand'),
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 10,
+                                      color: liveNet < 0
+                                          ? const Color(0xFFFDA4AF)
+                                          : AppColors.vaultEmerald,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                               ),
                             ),
-                            child: Text(
-                              liveNet < 0
-                                  ? (isTelugu ? 'లోటు' : 'Deficit')
-                                  : (isTelugu ? 'సమతుల్యం' : 'In hand'),
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    fontSize: 10,
-                                    color: liveNet < 0
-                                        ? const Color(0xFFFDA4AF)
-                                        : AppColors.vaultEmerald,
-                                    fontWeight: FontWeight.w700,
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: AnimatedRupeeText(
+                            amount: liveNet,
+                            decimal: true,
+                            fontSize: 29,
+                            color: liveNet < 0
+                                ? const Color(0xFFFCA5A5)
+                                : Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 13),
+                        // 3-way Live Accounting Formula Strip
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.vaultSurface,
+                            borderRadius: AppRadii.input,
+                            border: Border.all(color: AppColors.vaultBorder),
+                          ),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _MiniStat(
+                                    label: isTelugu ? 'ప్రారంభం' : 'Opening',
+                                    value: hideAmounts
+                                        ? '₹ ••••'
+                                        : CurrencyFormatter.formatInr(
+                                            livePrev,
+                                          ),
+                                    valueColor: Colors.white,
+                                    onDark: true,
                                   ),
+                                ),
+                                const VerticalDivider(
+                                  width: 14,
+                                  thickness: 1,
+                                  color: AppColors.vaultBorder,
+                                ),
+                                Expanded(
+                                  child: _MiniStat(
+                                    label: isTelugu ? '+ వసూళ్లు' : '+ Inflow',
+                                    value: hideAmounts
+                                        ? '₹ ••••'
+                                        : CurrencyFormatter.formatInr(
+                                            liveCollections,
+                                          ),
+                                    valueColor: AppColors.vaultEmerald,
+                                    onDark: true,
+                                  ),
+                                ),
+                                const VerticalDivider(
+                                  width: 14,
+                                  thickness: 1,
+                                  color: AppColors.vaultBorder,
+                                ),
+                                Expanded(
+                                  child: _MiniStat(
+                                    label: isTelugu ? '− ఖర్చులు' : '− Outflow',
+                                    value: hideAmounts
+                                        ? '₹ ••••'
+                                        : CurrencyFormatter.formatInr(
+                                            totalOutflow,
+                                          ),
+                                    valueColor: totalOutflow > 0
+                                        ? AppColors.champagneLight
+                                        : AppColors.vaultMuted,
+                                    onDark: true,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedRupeeText(
-                          amount: liveNet,
-                          decimal: true,
-                          fontSize: 29,
-                          color: liveNet < 0
-                              ? const Color(0xFFFCA5A5)
-                              : Colors.white,
                         ),
-                      ),
-                      const SizedBox(height: 13),
-                      // 3-way Live Accounting Formula Strip
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.vaultSurface,
-                          borderRadius: AppRadii.input,
-                          border: Border.all(color: AppColors.vaultBorder),
-                        ),
-                        child: IntrinsicHeight(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _MiniStat(
-                                  label: isTelugu ? 'ప్రారంభం' : 'Opening',
-                                  value: CurrencyFormatter.formatInr(livePrev),
-                                  valueColor: Colors.white,
-                                  onDark: true,
-                                ),
-                              ),
-                              const VerticalDivider(
-                                width: 14,
-                                thickness: 1,
-                                color: AppColors.vaultBorder,
-                              ),
-                              Expanded(
-                                child: _MiniStat(
-                                  label: isTelugu ? '+ వసూళ్లు' : '+ Inflow',
-                                  value: CurrencyFormatter.formatInr(
-                                    liveCollections,
-                                  ),
-                                  valueColor: AppColors.vaultEmerald,
-                                  onDark: true,
-                                ),
-                              ),
-                              const VerticalDivider(
-                                width: 14,
-                                thickness: 1,
-                                color: AppColors.vaultBorder,
-                              ),
-                              Expanded(
-                                child: _MiniStat(
-                                  label: isTelugu ? '− ఖర్చులు' : '− Outflow',
-                                  value: CurrencyFormatter.formatInr(
-                                    totalOutflow,
-                                  ),
-                                  valueColor: totalOutflow > 0
-                                      ? AppColors.champagneLight
-                                      : AppColors.vaultMuted,
-                                  onDark: true,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/theme/privacy_cubit.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:flutter/material.dart';
@@ -656,6 +657,7 @@ class AnimatedRupeeText extends StatelessWidget {
     required this.amount,
     super.key,
     this.decimal = false,
+    this.maskable = true,
     this.fontSize = 26,
     this.fontWeight = FontWeight.w700,
     this.color,
@@ -664,6 +666,7 @@ class AnimatedRupeeText extends StatelessWidget {
 
   final num amount;
   final bool decimal;
+  final bool maskable;
   final double fontSize;
   final FontWeight fontWeight;
   final Color? color;
@@ -679,6 +682,10 @@ class AnimatedRupeeText extends StatelessWidget {
       fontWeight: fontWeight,
       color: color ?? context.palette.ink,
     );
+
+    if (maskable && context.isPrivacyMode) {
+      return Text('₹ ••,•••', style: style);
+    }
 
     if (reduceMotion) {
       return Text(

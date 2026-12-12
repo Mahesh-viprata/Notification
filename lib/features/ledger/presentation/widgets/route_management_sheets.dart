@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:finroute_collect/core/di/injection.dart';
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
+import 'package:finroute_collect/core/storage/app_preferences.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/utils/week_date_utils.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
+import 'package:finroute_collect/features/customers/presentation/widgets/upi_qr_sheet.dart';
 import 'package:finroute_collect/features/ledger/domain/entities/ledger_models.dart';
 import 'package:finroute_collect/features/ledger/domain/services/ledger_calculator.dart';
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.dart';
@@ -653,9 +656,14 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
   late final TextEditingController _businessCtrl;
   late final TextEditingController _lenderCtrl;
   late final TextEditingController _phoneCtrl;
+  late final TextEditingController _upiCtrl;
   late final TextEditingController _notesCtrl;
   String _collectionDay = 'Sunday';
   bool _saving = false;
+
+  String get _upiEmailKey => widget.accountEmail.trim().isNotEmpty
+      ? widget.accountEmail.trim().toLowerCase()
+      : 'default';
 
   @override
   void initState() {
@@ -664,6 +672,10 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
     _businessCtrl = TextEditingController(text: profile.businessName);
     _lenderCtrl = TextEditingController(text: profile.lenderName);
     _phoneCtrl = TextEditingController(text: profile.phone);
+    final savedUpi = sl.isRegistered<AppPreferences>()
+        ? sl<AppPreferences>().getOperatorUpiId(_upiEmailKey)
+        : '';
+    _upiCtrl = TextEditingController(text: savedUpi);
     _notesCtrl = TextEditingController(text: profile.notes);
     _collectionDay = _collectionDays.contains(profile.collectionDay)
         ? profile.collectionDay
@@ -675,6 +687,7 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
     _businessCtrl.dispose();
     _lenderCtrl.dispose();
     _phoneCtrl.dispose();
+    _upiCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -684,6 +697,13 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
 
+    if (sl.isRegistered<AppPreferences>()) {
+      await sl<AppPreferences>().setOperatorUpiId(
+        _upiEmailKey,
+        _upiCtrl.text.trim(),
+      );
+    }
+    if (!mounted) return;
     await context.read<LedgerCubit>().saveLenderProfile(
       LenderProfile(
         businessName: _businessCtrl.text.trim(),
@@ -832,6 +852,26 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
             controller: _phoneCtrl,
             prefixIconData: LucideIcons.phone,
             keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FinRouteTextField(
+            label: isTelugu
+                ? 'UPI ID (QR వసూలు కోసం)'
+                : 'UPI ID (for QR collect)',
+            controller: _upiCtrl,
+            prefixIconData: LucideIcons.qrCode,
+            hintText: 'yourname@okaxis',
+            keyboardType: TextInputType.emailAddress,
+            validator: (v) {
+              final raw = (v ?? '').trim();
+              if (raw.isEmpty) return null;
+              if (!UpiPaymentUri.isValidUpiId(raw)) {
+                return isTelugu
+                    ? 'సరైన UPI ID నమోదు చేయండి (ఉదా: name@upi)'
+                    : 'Enter a valid UPI ID (e.g. name@upi)';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: AppSpacing.md),
           Text(

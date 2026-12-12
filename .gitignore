@@ -56,5 +56,6 @@ key.properties
 # Local codebase indexing / scratch caches
 graft/
 .ignore
+.trail/cache/
 
 

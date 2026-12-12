@@ -7,6 +7,8 @@ import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
+import 'package:finroute_collect/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:finroute_collect/features/customers/presentation/widgets/upi_qr_sheet.dart';
 import 'package:finroute_collect/features/ledger/domain/entities/ledger_models.dart';
 import 'package:finroute_collect/features/ledger/domain/services/ledger_calculator.dart';
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.dart';
@@ -448,9 +450,9 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
               ),
             ),
 
-            // Call, WhatsApp reminder & WhatsApp receipt actions
+            // Call, WhatsApp, UPI QR & WhatsApp receipt actions
+            const SizedBox(height: AppSpacing.md),
             if (hasPhone) ...[
-              const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
                   Expanded(
@@ -479,20 +481,68 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
                   ),
                 ],
               ),
-              if (paid > 0) ...[
-                const SizedBox(height: 8),
-                FinRouteButton(
-                  label: l10n.actionSendReceipt,
-                  icon: LucideIcons.receiptText,
-                  variant: FinRouteButtonVariant.secondary,
-                  compact: true,
-                  expand: true,
-                  onPressed: () => unawaited(
-                    _sendWhatsAppReceipt(context, customer, openWeeks, paid),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: FinRouteButton(
+                    label: isTelugu ? 'UPI QR వసూలు' : 'Collect via UPI QR',
+                    icon: LucideIcons.qrCode,
+                    variant: FinRouteButtonVariant.secondary,
+                    compact: true,
+                    expand: true,
+                    onPressed: () {
+                      final activeWeek = state.activeCollectWeek;
+                      final prevWeek = state.previousCollectWeek;
+                      final prevAmt = customer.paymentForWeek(prevWeek?.id);
+                      final suggestedAmt = prevAmt > 0 ? prevAmt : due;
+                      var email = '';
+                      try {
+                        email =
+                            context.read<AuthBloc>().state.session?.email ?? '';
+                      } on Object {
+                        email = '';
+                      }
+                      final biz = state.snapshot.lenderProfile.businessName
+                          .trim();
+                      unawaited(
+                        UpiQrSheet.show(
+                          context,
+                          accountEmail: email,
+                          businessName: biz.isNotEmpty
+                              ? biz
+                              : 'FinRoute Collect',
+                          customer: customer,
+                          initialAmount: suggestedAmt > 0 ? suggestedAmt : 0,
+                          activeWeekLabel: activeWeek?.label,
+                        ),
+                      );
+                    },
                   ),
                 ),
+                if (hasPhone && paid > 0) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FinRouteButton(
+                      label: l10n.actionSendReceipt,
+                      icon: LucideIcons.receiptText,
+                      variant: FinRouteButtonVariant.secondary,
+                      compact: true,
+                      expand: true,
+                      onPressed: () => unawaited(
+                        _sendWhatsAppReceipt(
+                          context,
+                          customer,
+                          openWeeks,
+                          paid,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
 
             // Week-by-week payment timeline (tappable to edit) + carried/adjustments
             if (openWeeks.isNotEmpty ||

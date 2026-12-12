@@ -4,12 +4,16 @@ import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
+import 'package:finroute_collect/core/theme/privacy_cubit.dart';
+import 'package:finroute_collect/core/utils/borrower_actions.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
+import 'package:finroute_collect/core/utils/route_summary_formatter.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
 import 'package:finroute_collect/features/ledger/domain/entities/ledger_models.dart';
 import 'package:finroute_collect/features/ledger/domain/services/ledger_calculator.dart';
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_cubit.dart';
 import 'package:finroute_collect/features/ledger/presentation/bloc/ledger_state.dart';
+import 'package:finroute_collect/features/ledger/presentation/widgets/unpaid_reminder_queue_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,10 +37,12 @@ class QuickCollectTab extends StatefulWidget {
     required this.onOpenAddCustomer,
     required this.onOpenAddWeek,
     required this.onOpenRenewCustomer,
+    this.scrollController,
     super.key,
   });
 
   final String businessName;
+  final ScrollController? scrollController;
   final ValueChanged<LedgerCustomer> onOpenCustomerSheet;
   final void Function({String? villageRowId, String? villageName})
   onOpenAddCustomer;
@@ -76,6 +82,46 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
       nextNode.requestFocus();
     } else {
       FocusScope.of(context).unfocus();
+    }
+  }
+
+  Future<void> _jumpToNextUnpaid({
+    required int flatEntryIndex,
+    required int cardIndex,
+  }) async {
+    unawaited(HapticFeedback.selectionClick());
+    final node = _cardFocusNodes[cardIndex];
+    if (node != null && node.context != null) {
+      await Scrollable.ensureVisible(
+        node.context!,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        alignment: 0.25,
+      );
+      if (mounted && node.canRequestFocus) {
+        node.requestFocus();
+      }
+      return;
+    }
+    final ctrl = widget.scrollController;
+    if (ctrl != null && ctrl.hasClients) {
+      final targetOffset = (210.0 + flatEntryIndex * 66.0).clamp(
+        0.0,
+        ctrl.position.maxScrollExtent,
+      );
+      await ctrl.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final builtNode = _cardFocusNodes[cardIndex];
+        if (builtNode != null && builtNode.canRequestFocus) {
+          builtNode.requestFocus();
+        }
+      });
     }
   }
 
@@ -142,6 +188,76 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
           ),
         ),
       );
+  }
+
+  void _handleInlineSaveWithReceipt({
+    required BuildContext context,
+    required LedgerCustomer customer,
+    required LedgerWeek activeWeek,
+    required double amount,
+  }) {
+    final prevPaid = customer.paymentForWeek(activeWeek.id);
+    final updatedDue =
+        (LedgerCalculator.balanceDue(customer) + prevPaid - amount).clamp(
+          0.0,
+          double.infinity,
+        );
+    unawaited(
+      context.read<LedgerCubit>().updatePayment(
+        customerRowId: customer.rowId,
+        weekId: activeWeek.id,
+        amount: amount,
+      ),
+    );
+    if (amount <= 0) return;
+
+    final isTelugu = context.isTelugu;
+    final name = customer.name.isNotEmpty ? customer.name : customer.id;
+    final amtLabel = CurrencyFormatter.formatInr(amount);
+    final hasWhatsApp = PhoneFormatter.hasWhatsAppPhone(customer.phone);
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            isTelugu
+                ? '$name కోసం $amtLabel సేవ్ అయింది'
+                : 'Saved $amtLabel for $name',
+          ),
+          action: hasWhatsApp
+              ? SnackBarAction(
+                  label: isTelugu ? 'రసీదు' : 'Receipt',
+                  onPressed: () {
+                    unawaited(
+                      BorrowerActions.launchWhatsAppReceipt(
+                        context,
+                        customer: customer,
+                        paidAmount: amount,
+                        weekDate: activeWeek.date,
+                        balanceDueOverride: updatedDue,
+                      ),
+                    );
+                  },
+                )
+              : null,
+        ),
+      );
+  }
+
+  void _stepCollectWeek(
+    BuildContext context,
+    List<LedgerWeek> openWeeks,
+    LedgerWeek activeWeek,
+    int delta,
+  ) {
+    if (openWeeks.length < 2) return;
+    final idx = openWeeks.indexWhere((w) => w.id == activeWeek.id);
+    if (idx < 0) return;
+    final nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= openWeeks.length) return;
+    unawaited(HapticFeedback.selectionClick());
+    context.read<LedgerCubit>().selectCollectWeek(openWeeks[nextIdx].id);
   }
 
   Future<void> _showWeekPicker(
@@ -241,16 +357,23 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
         );
 
         final flatEntries = <_CollectListItem>[];
+        final unpaidWithWhatsApp = <LedgerCustomer>[];
         var paidCount = 0;
         var totalBorrowers = 0;
         var totalWeekCollected = 0.0;
         var visibleCardIndex = 0;
+        int? firstUnpaidEntryIndex;
+        int? firstUnpaidCardIndex;
 
         for (final section in sections) {
           final visibleCustomers = <LedgerCustomer>[];
           for (final cust in section.customers) {
             final amt = cust.paymentForWeek(activeWeek.id);
-            if (amt > 0) paidCount++;
+            if (amt > 0) {
+              paidCount++;
+            } else if (PhoneFormatter.hasWhatsAppPhone(cust.phone)) {
+              unpaidWithWhatsApp.add(cust);
+            }
             totalWeekCollected += amt;
             totalBorrowers++;
             if (!_unpaidOnlyThisWeek || amt <= 0) {
@@ -264,9 +387,15 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
             flatEntries.add(_CollectSectionHeaderItem(section));
           }
           for (var i = 0; i < visibleCustomers.length; i++) {
+            final cust = visibleCustomers[i];
+            if (firstUnpaidCardIndex == null &&
+                cust.paymentForWeek(activeWeek.id) <= 0) {
+              firstUnpaidEntryIndex = flatEntries.length;
+              firstUnpaidCardIndex = visibleCardIndex;
+            }
             flatEntries.add(
               _CollectCustomerItem(
-                visibleCustomers[i],
+                cust,
                 visibleCardIndex,
                 isFirstInGroup: i == 0,
                 isLastInGroup: i == visibleCustomers.length - 1,
@@ -295,257 +424,320 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
           onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
           child: SlidableAutoCloseBehavior(
             child: CustomScrollView(
+              controller: widget.scrollController,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 // Signature Neo-Bank Royal Aurora Command Vault + Radial Ring
+                // Swipe left/right to switch between open collection weeks.
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                    child: FinRouteVaultCard(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        widget.businessName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelMedium
-                                            ?.copyWith(
-                                              color: AppColors.vaultMuted,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                      ),
-                                    ),
-                                    if (state
-                                        .snapshot
-                                        .lenderProfile
-                                        .collectionDay
-                                        .trim()
-                                        .isNotEmpty) ...[
-                                      const SizedBox(width: 7),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 1.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.vaultSurface,
-                                          borderRadius: AppRadii.badge,
-                                          border: Border.all(
-                                            color: AppColors.vaultBorder,
-                                          ),
-                                        ),
+                    child: GestureDetector(
+                      onHorizontalDragEnd: openWeeks.length > 1
+                          ? (details) {
+                              final vx = details.primaryVelocity ?? 0;
+                              if (vx.abs() < 240) return;
+                              _stepCollectWeek(
+                                context,
+                                openWeeks,
+                                activeWeek,
+                                vx > 0 ? -1 : 1,
+                              );
+                            }
+                          : null,
+                      child: FinRouteVaultCard(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
                                         child: Text(
-                                          state
-                                              .snapshot
-                                              .lenderProfile
-                                              .collectionDay
-                                              .trim(),
+                                          widget.businessName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: Theme.of(context)
                                               .textTheme
-                                              .labelSmall
+                                              .labelMedium
                                               ?.copyWith(
-                                                fontSize: 10,
-                                                color: AppColors.vaultSky,
-                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.vaultMuted,
+                                                fontWeight: FontWeight.w500,
                                               ),
                                         ),
                                       ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                InkWell(
-                                  onTap: () => unawaited(
-                                    _showWeekPicker(
-                                      context,
-                                      openWeeks,
-                                      activeWeek.id,
-                                    ),
-                                  ),
-                                  borderRadius: AppRadii.badge,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 3.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.vaultSurface,
-                                      borderRadius: AppRadii.badge,
-                                      border: Border.all(
-                                        color: AppColors.vaultBorder,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            activeWeek.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelLarge
-                                                ?.copyWith(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
+                                      if (state
+                                          .snapshot
+                                          .lenderProfile
+                                          .collectionDay
+                                          .trim()
+                                          .isNotEmpty) ...[
+                                        const SizedBox(width: 7),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 1.5,
                                           ),
-                                        ),
-                                        if (activeWeek.date.isNotEmpty) ...[
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            activeWeek.date,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.vaultSurface,
+                                            borderRadius: AppRadii.badge,
+                                            border: Border.all(
+                                              color: AppColors.vaultBorder,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            state
+                                                .snapshot
+                                                .lenderProfile
+                                                .collectionDay
+                                                .trim(),
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .labelSmall
                                                 ?.copyWith(
-                                                  color: AppColors.vaultMuted,
-                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 10,
+                                                  color: AppColors.vaultSky,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
                                           ),
-                                        ],
-                                        const SizedBox(width: 4),
-                                        const Icon(
-                                          LucideIcons.chevronDown,
-                                          size: 14,
-                                          color: AppColors.vaultSky,
                                         ),
                                       ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  InkWell(
+                                    onTap: () => unawaited(
+                                      _showWeekPicker(
+                                        context,
+                                        openWeeks,
+                                        activeWeek.id,
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: AnimatedRupeeText(
-                                    amount: totalWeekCollected,
-                                    decimal: true,
-                                    fontSize: 25,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: [
-                                    Container(
+                                    borderRadius: AppRadii.badge,
+                                    child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 9,
-                                        vertical: 3,
+                                        horizontal: 10,
+                                        vertical: 3.5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: paidCount > 0
-                                            ? AppColors.vaultEmerald.withValues(
-                                                alpha: 0.14,
-                                              )
-                                            : AppColors.vaultSurface,
+                                        color: AppColors.vaultSurface,
                                         borderRadius: AppRadii.badge,
                                         border: Border.all(
-                                          color: paidCount > 0
-                                              ? AppColors.vaultEmerald
-                                                    .withValues(alpha: 0.42)
-                                              : AppColors.vaultBorder,
+                                          color: AppColors.vaultBorder,
                                         ),
                                       ),
-                                      child: Text(
-                                        l10n.quickCollectPaidCount(
-                                          paidCount,
-                                          totalBorrowers,
-                                        ),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              color: paidCount > 0
-                                                  ? AppColors.vaultEmerald
-                                                  : AppColors.vaultMuted,
-                                              fontWeight: FontWeight.w700,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              activeWeek.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelLarge
+                                                  ?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                             ),
+                                          ),
+                                          if (activeWeek.date.isNotEmpty) ...[
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              activeWeek.date,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelSmall
+                                                  ?.copyWith(
+                                                    color: AppColors.vaultMuted,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                            ),
+                                          ],
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            LucideIcons.chevronDown,
+                                            size: 14,
+                                            color: AppColors.vaultSky,
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    if (totalBorrowers > paidCount)
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: AnimatedRupeeText(
+                                      amount: totalWeekCollected,
+                                      decimal: true,
+                                      fontSize: 25,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: [
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 9,
                                           vertical: 3,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.vaultSurface,
+                                          color: paidCount > 0
+                                              ? AppColors.vaultEmerald
+                                                    .withValues(
+                                                      alpha: 0.14,
+                                                    )
+                                              : AppColors.vaultSurface,
                                           borderRadius: AppRadii.badge,
                                           border: Border.all(
-                                            color: AppColors.vaultBorder,
+                                            color: paidCount > 0
+                                                ? AppColors.vaultEmerald
+                                                      .withValues(alpha: 0.42)
+                                                : AppColors.vaultBorder,
                                           ),
                                         ),
                                         child: Text(
-                                          isTelugu
-                                              ? '${totalBorrowers - paidCount} మిగిలాయి'
-                                              : '${totalBorrowers - paidCount} pending',
+                                          l10n.quickCollectPaidCount(
+                                            paidCount,
+                                            totalBorrowers,
+                                          ),
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelSmall
                                               ?.copyWith(
-                                                color: AppColors.vaultMuted,
-                                                fontWeight: FontWeight.w600,
+                                                color: paidCount > 0
+                                                    ? AppColors.vaultEmerald
+                                                    : AppColors.vaultMuted,
+                                                fontWeight: FontWeight.w700,
                                               ),
                                         ),
                                       ),
+                                      if (totalBorrowers > paidCount)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.vaultSurface,
+                                            borderRadius: AppRadii.badge,
+                                            border: Border.all(
+                                              color: AppColors.vaultBorder,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            isTelugu
+                                                ? '${totalBorrowers - paidCount} మిగిలాయి'
+                                                : '${totalBorrowers - paidCount} pending',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  color: AppColors.vaultMuted,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const VaultPrivacyToggleButton(size: 28),
+                                    const SizedBox(width: 5),
+                                    Material(
+                                      color: AppColors.vaultSurface,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        side: const BorderSide(
+                                          color: AppColors.vaultBorder,
+                                        ),
+                                      ),
+                                      child: InkWell(
+                                        onTap: () => unawaited(
+                                          RouteSummaryFormatter.shareSummary(
+                                            businessName: widget.businessName,
+                                            activeWeek: activeWeek,
+                                            customers:
+                                                state.openPeriodExportCustomers,
+                                            kpis: state.kpis,
+                                            generalLabel:
+                                                l10n.quickCollectGeneral,
+                                            isTelugu: isTelugu,
+                                          ),
+                                        ),
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Tooltip(
+                                          message: isTelugu
+                                              ? 'రోజు సారాంశం షేర్ చేయండి'
+                                              : 'Share route summary',
+                                          child: const SizedBox(
+                                            width: 28,
+                                            height: 28,
+                                            child: Icon(
+                                              LucideIcons.share2,
+                                              size: 13.5,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Material(
+                                      color: AppColors.vaultSurface,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        side: const BorderSide(
+                                          color: AppColors.vaultBorder,
+                                        ),
+                                      ),
+                                      child: InkWell(
+                                        onTap: widget.onOpenAddWeek,
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Tooltip(
+                                          message: l10n.actionAddWeek,
+                                          child: const SizedBox(
+                                            width: 28,
+                                            height: 28,
+                                            child: Icon(
+                                              LucideIcons.plus,
+                                              size: 14.5,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ],
+                                ),
+                                const SizedBox(height: 10),
+                                AuroraProgressRing(
+                                  progress: progress,
+                                  size: 54,
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Material(
-                                color: AppColors.vaultSurface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(11),
-                                  side: const BorderSide(
-                                    color: AppColors.vaultBorder,
-                                  ),
-                                ),
-                                child: InkWell(
-                                  onTap: widget.onOpenAddWeek,
-                                  borderRadius: BorderRadius.circular(11),
-                                  child: Tooltip(
-                                    message: l10n.actionAddWeek,
-                                    child: const SizedBox(
-                                      width: 34,
-                                      height: 34,
-                                      child: Icon(
-                                        LucideIcons.plus,
-                                        size: 16,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              AuroraProgressRing(
-                                progress: progress,
-                                size: 54,
-                              ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -686,6 +878,41 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                                       !_unpaidOnlyThisWeek,
                                 ),
                               ),
+                              if (firstUnpaidEntryIndex != null &&
+                                  firstUnpaidCardIndex != null) ...[
+                                const SizedBox(width: 6),
+                                _FilterChipPill(
+                                  label: isTelugu
+                                      ? 'తదుపరి బాకీ'
+                                      : 'Next unpaid',
+                                  icon: LucideIcons.arrowDownRight,
+                                  selected: false,
+                                  onTap: () => unawaited(
+                                    _jumpToNextUnpaid(
+                                      flatEntryIndex: firstUnpaidEntryIndex!,
+                                      cardIndex: firstUnpaidCardIndex!,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (unpaidWithWhatsApp.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                _FilterChipPill(
+                                  label: isTelugu
+                                      ? 'రిమైండ్ (${unpaidWithWhatsApp.length})'
+                                      : 'Remind (${unpaidWithWhatsApp.length})',
+                                  icon: LucideIcons.send,
+                                  selected: false,
+                                  onTap: () => unawaited(
+                                    UnpaidReminderQueueSheet.show(
+                                      context,
+                                      unpaidCustomers: unpaidWithWhatsApp,
+                                      activeWeek: activeWeek,
+                                      previousWeek: prevWeek,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               if (villages.isNotEmpty) ...[
                                 const SizedBox(width: 6),
                                 _FilterChipPill(
@@ -787,15 +1014,24 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                                   nextAmount: swipePayAmt,
                                 )
                               : null,
-                          onSavePayment: (amount) {
-                            unawaited(
-                              context.read<LedgerCubit>().updatePayment(
-                                customerRowId: cust.rowId,
-                                weekId: activeWeek.id,
+                          onSavePayment: (amount) =>
+                              _handleInlineSaveWithReceipt(
+                                context: context,
+                                customer: cust,
+                                activeWeek: activeWeek,
                                 amount: amount,
                               ),
-                            );
-                          },
+                          onLongPress: () => unawaited(
+                            BorrowerActions.showLongPressMenu(
+                              context,
+                              customer: cust,
+                              activeWeek: activeWeek,
+                              previousWeek: prevWeek,
+                              onOpenDetails: () =>
+                                  widget.onOpenCustomerSheet(cust),
+                              onRenew: () => widget.onOpenRenewCustomer(cust),
+                            ),
+                          ),
                           onAdvanceFocus: () => _focusNext(
                             custItem.flatIndex,
                             visibleCardIndex,
@@ -988,6 +1224,7 @@ class _QuickPaymentRow extends StatefulWidget {
     required this.onAdvanceFocus,
     required this.onOpenDetails,
     required this.onRenew,
+    this.onLongPress,
     this.swipeQuickPayAmount,
     this.onSwipeQuickPay,
     this.onCall,
@@ -1009,6 +1246,7 @@ class _QuickPaymentRow extends StatefulWidget {
   final VoidCallback? onWhatsApp;
   final VoidCallback onOpenDetails;
   final VoidCallback onRenew;
+  final VoidCallback? onLongPress;
 
   @override
   State<_QuickPaymentRow> createState() => _QuickPaymentRowState();
@@ -1141,6 +1379,7 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
                   // Header: Enterprise Squircle Monogram + Name/Meta + Balance
                   InkWell(
                     onTap: widget.onOpenDetails,
+                    onLongPress: widget.onLongPress,
                     borderRadius: BorderRadius.circular(10),
                     child: Row(
                       children: [

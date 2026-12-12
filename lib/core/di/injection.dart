@@ -4,6 +4,7 @@ import 'package:finroute_collect/core/l10n/locale_cubit.dart';
 import 'package:finroute_collect/core/network/master_supabase_service.dart';
 import 'package:finroute_collect/core/network/reachability_service.dart';
 import 'package:finroute_collect/core/network/tenant_supabase_manager.dart';
+import 'package:finroute_collect/core/security/app_lock_cubit.dart';
 import 'package:finroute_collect/core/storage/app_preferences.dart';
 import 'package:finroute_collect/core/storage/secure_storage_service.dart';
 import 'package:finroute_collect/core/sync/outbox_sync_engine.dart';
@@ -11,6 +12,7 @@ import 'package:finroute_collect/core/sync/sync_cubit.dart';
 import 'package:finroute_collect/core/telemetry/device_info_service.dart';
 import 'package:finroute_collect/core/telemetry/error_reporter.dart';
 import 'package:finroute_collect/core/telemetry/visit_tracker.dart';
+import 'package:finroute_collect/core/theme/privacy_cubit.dart';
 import 'package:finroute_collect/core/theme/theme_cubit.dart';
 import 'package:finroute_collect/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:finroute_collect/features/auth/domain/repositories/auth_repository.dart';
@@ -42,6 +44,7 @@ Future<void> configureDependencies({
   PeriodCloseService? periodCloseServiceOverride,
   LedgerExportService? ledgerExportServiceOverride,
   DeviceInfoService? deviceInfoOverride,
+  LocalAuthAdapter? localAuthAdapterOverride,
 }) async {
   if (sl.isRegistered<AppPreferences>()) {
     return;
@@ -117,6 +120,13 @@ Future<void> configureDependencies({
     )
     ..registerFactory<LocaleCubit>(() => LocaleCubit(sl<AppPreferences>()))
     ..registerFactory<ThemeCubit>(() => ThemeCubit(sl<AppPreferences>()))
+    ..registerFactory<PrivacyCubit>(() => PrivacyCubit(sl<AppPreferences>()))
+    ..registerFactory<AppLockCubit>(
+      () => AppLockCubit(
+        sl<AppPreferences>(),
+        authAdapter: localAuthAdapterOverride,
+      ),
+    )
     ..registerFactory<AuthBloc>(
       () => AuthBloc(
         authRepository: sl<AuthRepository>(),
