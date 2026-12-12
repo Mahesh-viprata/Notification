@@ -22,7 +22,7 @@ class LedgerCubit extends Cubit<LedgerState> {
   }) : _repository = repository,
        _syncEngine = syncEngine,
        _preferences = preferences,
-       super(const LedgerState());
+       super(LedgerState());
 
   final LedgerRepository _repository;
   final OutboxSyncEngine _syncEngine;
@@ -112,7 +112,7 @@ class LedgerCubit extends Cubit<LedgerState> {
   Future<void> clearOnSignOut() async {
     await _syncEngine.detachTenant();
     if (isClosed) return;
-    emit(const LedgerState(isInitialLoading: false));
+    emit(LedgerState(isInitialLoading: false));
   }
 
   // ---- View & Filter Controls ----

@@ -7,11 +7,19 @@ import 'package:flutter/services.dart';
 
 /// Centralized Material 3 Light/Dark × Normal/Liquid Glass themes for FinRoute.
 abstract final class AppTheme {
+  static final Map<(String, bool, bool), ThemeData> _cache = {};
+
   static ThemeData light(Locale locale, {bool glass = false}) =>
-      _build(locale: locale, dark: false, glass: glass);
+      _cache.putIfAbsent(
+        (locale.languageCode, false, glass),
+        () => _build(locale: locale, dark: false, glass: glass),
+      );
 
   static ThemeData dark(Locale locale, {bool glass = false}) =>
-      _build(locale: locale, dark: true, glass: glass);
+      _cache.putIfAbsent(
+        (locale.languageCode, true, glass),
+        () => _build(locale: locale, dark: true, glass: glass),
+      );
 
   static ThemeData _build({
     required Locale locale,

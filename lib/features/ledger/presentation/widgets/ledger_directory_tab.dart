@@ -470,6 +470,7 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 114),
                     sliver: SliverList.builder(
+                      addAutomaticKeepAlives: false,
                       itemCount: flatEntries.length,
                       itemBuilder: (context, idx) {
                         final item = flatEntries[idx];
@@ -752,47 +753,88 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 40,
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => context.read<LedgerCubit>().setSearchQuery(v),
-              style: Theme.of(context).textTheme.bodyMedium,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: context.palette.isGlass
-                    ? context.palette.glassSurface
-                    : context.palette.surface,
-                hintText: l10n.toolbarSearchPlaceholder,
-                prefixIcon: Icon(
-                  LucideIcons.search,
-                  size: 16,
-                  color: context.palette.slate,
+          if (context.palette.isGlass)
+            FinRouteGlassPill(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 40,
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (v) =>
+                      context.read<LedgerCubit>().setSearchQuery(v),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  decoration: InputDecoration(
+                    filled: false,
+                    hintText: l10n.toolbarSearchPlaceholder,
+                    prefixIcon: Icon(
+                      LucideIcons.search,
+                      size: 16,
+                      color: context.palette.slate,
+                    ),
+                    suffixIcon: state.searchQuery.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              context.read<LedgerCubit>().setSearchQuery('');
+                            },
+                            icon: Icon(
+                              LucideIcons.x,
+                              size: 15,
+                              color: context.palette.slate,
+                            ),
+                          )
+                        : null,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
                 ),
-                suffixIcon: state.searchQuery.isNotEmpty
-                    ? IconButton(
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          context.read<LedgerCubit>().setSearchQuery('');
-                        },
-                        icon: Icon(
-                          LucideIcons.x,
-                          size: 15,
-                          color: context.palette.slate,
-                        ),
-                      )
-                    : null,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: AppRadii.input,
-                  borderSide: BorderSide(color: context.palette.rule),
+              ),
+            )
+          else
+            SizedBox(
+              height: 40,
+              child: TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => context.read<LedgerCubit>().setSearchQuery(v),
+                style: Theme.of(context).textTheme.bodyMedium,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: context.palette.surface,
+                  hintText: l10n.toolbarSearchPlaceholder,
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    size: 16,
+                    color: context.palette.slate,
+                  ),
+                  suffixIcon: state.searchQuery.isNotEmpty
+                      ? IconButton(
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            context.read<LedgerCubit>().setSearchQuery('');
+                          },
+                          icon: Icon(
+                            LucideIcons.x,
+                            size: 15,
+                            color: context.palette.slate,
+                          ),
+                        )
+                      : null,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: AppRadii.input,
+                    borderSide: BorderSide(color: context.palette.rule),
+                  ),
                 ),
               ),
             ),
-          ),
           if (villages.isNotEmpty) ...[
             const SizedBox(height: 8),
             SizedBox(
@@ -1582,6 +1624,87 @@ class _BorrowerDirectoryRow extends StatelessWidget {
         ),
     ];
 
+    final slidableBody = reorderMode
+        ? rowContent
+        : Slidable(
+            key: ValueKey<String>('slidable_dir_${customer.rowId}'),
+            groupTag: 'directory_rows',
+            startActionPane: ActionPane(
+              motion: const DrawerMotion(),
+              extentRatio: 0.44,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => onEdit(),
+                  backgroundColor: AppColors.royalIndigo,
+                  foregroundColor: Colors.white,
+                  icon: LucideIcons.pencil,
+                  label: l10n.actionEdit,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                SlidableAction(
+                  onPressed: (_) => onRenew(),
+                  backgroundColor: AppColors.waiting,
+                  foregroundColor: Colors.white,
+                  icon: LucideIcons.refreshCw,
+                  label: context.isTelugu ? 'పునరు.' : 'Renew',
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+              ],
+            ),
+            endActionPane: endActions.isNotEmpty
+                ? ActionPane(
+                    motion: const DrawerMotion(),
+                    extentRatio: endActions.length == 2 ? 0.44 : 0.25,
+                    children: endActions,
+                  )
+                : null,
+            child: rowContent,
+          );
+
+    if (p.isGlass) {
+      if (!isFirstInGroup && !isLastInGroup) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: rowSurface,
+            border: Border.symmetric(
+              vertical: BorderSide(
+                color: p.isDark
+                    ? Colors.white.withValues(alpha: 0.32)
+                    : Colors.white.withValues(alpha: 0.88),
+                width: 1.4,
+              ),
+            ),
+          ),
+          child: slidableBody,
+        );
+      }
+
+      return Padding(
+        padding: EdgeInsets.only(bottom: isLastInGroup ? 10 : 0),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: isFirstInGroup && isLastInGroup ? p.cardShadow : null,
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: rowSurface),
+              child: CustomPaint(
+                foregroundPainter: LiquidGlassGroupRowPainter(
+                  isFirst: isFirstInGroup,
+                  isLast: isLastInGroup,
+                  cornerRadius: corner,
+                  isDark: p.isDark,
+                ),
+                child: slidableBody,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.only(bottom: isLastInGroup ? 10 : 0),
       child: Container(
@@ -1602,42 +1725,7 @@ class _BorrowerDirectoryRow extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: radius,
-          child: reorderMode
-              ? rowContent
-              : Slidable(
-                  key: ValueKey<String>('slidable_dir_${customer.rowId}'),
-                  groupTag: 'directory_rows',
-                  startActionPane: ActionPane(
-                    motion: const DrawerMotion(),
-                    extentRatio: 0.44,
-                    children: [
-                      SlidableAction(
-                        onPressed: (_) => onEdit(),
-                        backgroundColor: AppColors.royalIndigo,
-                        foregroundColor: Colors.white,
-                        icon: LucideIcons.pencil,
-                        label: l10n.actionEdit,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                      ),
-                      SlidableAction(
-                        onPressed: (_) => onRenew(),
-                        backgroundColor: AppColors.waiting,
-                        foregroundColor: Colors.white,
-                        icon: LucideIcons.refreshCw,
-                        label: context.isTelugu ? 'పునరు.' : 'Renew',
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                      ),
-                    ],
-                  ),
-                  endActionPane: endActions.isNotEmpty
-                      ? ActionPane(
-                          motion: const DrawerMotion(),
-                          extentRatio: endActions.length == 2 ? 0.44 : 0.25,
-                          children: endActions,
-                        )
-                      : null,
-                  child: rowContent,
-                ),
+          child: slidableBody,
         ),
       ),
     );

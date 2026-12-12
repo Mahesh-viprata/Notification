@@ -144,7 +144,7 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
                   theme: AppTheme.light(locale, glass: appearance.isGlass),
                   darkTheme: AppTheme.dark(locale, glass: appearance.isGlass),
                   themeMode: appearance.themeMode,
-                  themeAnimationDuration: const Duration(milliseconds: 260),
+                  themeAnimationDuration: const Duration(milliseconds: 140),
                   themeAnimationCurve: Curves.easeOutCubic,
                   routerConfig: _appRouter.router,
                 );

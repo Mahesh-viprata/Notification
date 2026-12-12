@@ -186,9 +186,9 @@ class RuledSummaryPanel extends StatelessWidget {
       return FinRouteGlassSurface(
         borderRadius: AppRadii.hero,
         borderColor: p.isDark
-            ? AppColors.goldMid.withValues(alpha: 0.45)
+            ? AppColors.goldMid.withValues(alpha: 0.55)
             : p.glassBorder,
-        shadows: AppColors.heroShadow,
+        shadows: p.cardShadow,
         child: content,
       );
     }

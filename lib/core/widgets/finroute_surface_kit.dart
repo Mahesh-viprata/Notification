@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
@@ -38,10 +37,10 @@ class FinRouteVaultCard extends StatelessWidget {
     final radius =
         borderRadius ?? (p.isGlass ? BorderRadius.circular(26) : AppRadii.hero);
     final primaryGlow = accentGlow ?? AppColors.goldMid;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    // Apple iOS 26 Liquid Glass Hero Vault (translucent smoked-sapphire crystal
-    // with real Gaussian blur, curved convex top lens gloss, and luminous rim)
+    // Apple iOS 26 Liquid Glass Hero Vault (translucent smoked crystal over
+    // the cached sculpted titanium studio ribbons with 5-layer optical glass
+    // meniscus, caustic bottom bounce, and GPU-cached guilloché mesh)
     if (p.isGlass && showMetallicRim) {
       final glassGradient =
           gradient ??
@@ -49,7 +48,7 @@ class FinRouteVaultCard extends StatelessWidget {
               ? AppColors.glassVaultGradient
               : AppColors.glassLightVaultGradient);
 
-      Widget glassVault = DecoratedBox(
+      final glassVault = DecoratedBox(
         decoration: BoxDecoration(
           gradient: glassGradient,
           borderRadius: radius,
@@ -58,17 +57,21 @@ class FinRouteVaultCard extends StatelessWidget {
           foregroundPainter: LiquidGlassOpticalPainter(
             borderRadius: radius,
             isDark: true,
-            strokeWidth: 1.6,
-            rimOpacity: 1.15,
-            glossOpacity: 1.35,
+            strokeWidth: 1.65,
+            rimOpacity: 1.22,
+            glossOpacity: 1.42,
+            causticOpacity: 1.25,
             rimTint: p.isDark ? AppColors.goldHighlight : Colors.white,
+            outerEtch: false,
           ),
           child: Stack(
             children: [
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _VaultMeshPainter(accentGlow: primaryGlow),
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _VaultMeshPainter(accentGlow: primaryGlow),
+                    ),
                   ),
                 ),
               ),
@@ -89,34 +92,24 @@ class FinRouteVaultCard extends StatelessWidget {
         ),
       );
 
-      if (!reduceMotion) {
-        glassVault = BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: glassVault,
-        );
-      }
-
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: [
-            BoxShadow(
-              color: p.isDark
-                  ? const Color(0x5A000000)
-                  : const Color(0x2B102A66),
-              blurRadius: 28,
-              blurStyle: BlurStyle.outer,
-            ),
-            BoxShadow(
-              color: AppColors.royalIndigo.withValues(alpha: 0.16),
-              blurRadius: 16,
-              blurStyle: BlurStyle.outer,
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: glassVault,
+      return RepaintBoundary(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [
+              BoxShadow(
+                color: p.isDark
+                    ? const Color(0x52000000)
+                    : const Color(0x1F0F172A),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: glassVault,
+          ),
         ),
       );
     }
@@ -141,8 +134,10 @@ class FinRouteVaultCard extends StatelessWidget {
           // Brushed obsidian satin sheen + champagne-gold guilloché arcs
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(
-                painter: _VaultMeshPainter(accentGlow: primaryGlow),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _VaultMeshPainter(accentGlow: primaryGlow),
+                ),
               ),
             ),
           ),
@@ -302,7 +297,7 @@ class FinRouteGroupedCard extends StatelessWidget {
     required this.children,
     super.key,
     this.dividerIndent = 16,
-    this.useGlassBlur = true,
+    this.useGlassBlur = false,
   });
 
   final List<Widget> children;
@@ -548,13 +543,26 @@ class FinRouteSegmentedControl<T> extends StatelessWidget {
       ],
     );
 
+    if (p.isGlass) {
+      return FinRouteGlassPill(
+        borderRadius: AppRadii.button,
+        tintColor: p.surfaceSubtle,
+        elevated: false,
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.all(3),
+          child: row,
+        ),
+      );
+    }
+
     return Container(
       height: height,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: p.surfaceSubtle,
         borderRadius: AppRadii.button,
-        border: Border.all(color: p.isGlass ? p.glassBorder : p.rule),
+        border: Border.all(color: p.rule),
       ),
       child: row,
     );

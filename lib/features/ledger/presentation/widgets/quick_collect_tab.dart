@@ -561,58 +561,106 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                         Row(
                           children: [
                             Expanded(
-                              child: SizedBox(
-                                height: 44,
-                                child: TextField(
-                                  controller: _searchCtrl,
-                                  onChanged: (v) => context
-                                      .read<LedgerCubit>()
-                                      .setSearchQuery(v),
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                  decoration: InputDecoration(
-                                    filled: true,
-                                    fillColor: p.isGlass
-                                        ? p.glassSurface
-                                        : p.surface,
-                                    hintText: l10n.toolbarSearchPlaceholder,
-                                    prefixIcon: Icon(
-                                      LucideIcons.search,
-                                      size: 17,
-                                      color: p.slate,
-                                    ),
-                                    suffixIcon: state.searchQuery.isNotEmpty
-                                        ? IconButton(
-                                            onPressed: () {
-                                              _searchCtrl.clear();
-                                              context
-                                                  .read<LedgerCubit>()
-                                                  .setSearchQuery('');
-                                            },
-                                            icon: Icon(
-                                              LucideIcons.x,
-                                              size: 16,
+                              child: p.isGlass
+                                  ? FinRouteGlassPill(
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: SizedBox(
+                                        height: 44,
+                                        child: TextField(
+                                          controller: _searchCtrl,
+                                          onChanged: (v) => context
+                                              .read<LedgerCubit>()
+                                              .setSearchQuery(v),
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.bodyMedium,
+                                          decoration: InputDecoration(
+                                            filled: false,
+                                            hintText:
+                                                l10n.toolbarSearchPlaceholder,
+                                            prefixIcon: Icon(
+                                              LucideIcons.search,
+                                              size: 17,
                                               color: p.slate,
                                             ),
-                                          )
-                                        : null,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: p.isGlass
-                                          ? BorderRadius.circular(18)
-                                          : AppRadii.input,
-                                      borderSide: BorderSide(
-                                        color: p.isGlass
-                                            ? p.glassBorder
-                                            : p.rule,
-                                        width: p.isGlass ? 1.25 : 1.0,
+                                            suffixIcon:
+                                                state.searchQuery.isNotEmpty
+                                                ? IconButton(
+                                                    onPressed: () {
+                                                      _searchCtrl.clear();
+                                                      context
+                                                          .read<LedgerCubit>()
+                                                          .setSearchQuery('');
+                                                    },
+                                                    icon: Icon(
+                                                      LucideIcons.x,
+                                                      size: 16,
+                                                      color: p.slate,
+                                                    ),
+                                                  )
+                                                : null,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                  vertical: 11,
+                                                ),
+                                            border: InputBorder.none,
+                                            enabledBorder: InputBorder.none,
+                                            focusedBorder: InputBorder.none,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : SizedBox(
+                                      height: 44,
+                                      child: TextField(
+                                        controller: _searchCtrl,
+                                        onChanged: (v) => context
+                                            .read<LedgerCubit>()
+                                            .setSearchQuery(v),
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium,
+                                        decoration: InputDecoration(
+                                          filled: true,
+                                          fillColor: p.surface,
+                                          hintText:
+                                              l10n.toolbarSearchPlaceholder,
+                                          prefixIcon: Icon(
+                                            LucideIcons.search,
+                                            size: 17,
+                                            color: p.slate,
+                                          ),
+                                          suffixIcon:
+                                              state.searchQuery.isNotEmpty
+                                              ? IconButton(
+                                                  onPressed: () {
+                                                    _searchCtrl.clear();
+                                                    context
+                                                        .read<LedgerCubit>()
+                                                        .setSearchQuery('');
+                                                  },
+                                                  icon: Icon(
+                                                    LucideIcons.x,
+                                                    size: 16,
+                                                    color: p.slate,
+                                                  ),
+                                                )
+                                              : null,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 10,
+                                              ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius: AppRadii.input,
+                                            borderSide: BorderSide(
+                                              color: p.rule,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              ),
                             ),
                             const SizedBox(width: 8),
                             _StatusCycleButton(
@@ -1059,7 +1107,7 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
     final baseRowBg = p.isGlass ? p.glassSurface : p.surface;
     final paidRowBg = p.isGlass
         ? Color.alphaBlend(
-            p.paidSoft.withValues(alpha: p.isDark ? 0.28 : 0.44),
+            p.paid.withValues(alpha: p.isDark ? 0.22 : 0.15),
             p.glassSurface,
           )
         : p.paidRowTint;
@@ -1071,11 +1119,7 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
         ? p.paid
         : (isPaidOff ? p.waiting : Colors.transparent);
 
-    final innerRow = AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+    final innerRow = DecoratedBox(
       decoration: BoxDecoration(
         color: rowBg,
         border: Border(
@@ -1313,7 +1357,7 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
                               : (p.isDark
                                     ? p.accentSoft
                                     : (p.isGlass
-                                          ? const Color(0xD9102A63)
+                                          ? const Color(0xDE131824)
                                           : p.ink)),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(
@@ -1457,6 +1501,87 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
       ),
     ];
 
+    final slidable = Slidable(
+      key: ValueKey<String>(
+        'slidable_collect_${widget.customer.rowId}_${widget.activeWeek.id}',
+      ),
+      groupTag: 'collect_rows',
+      startActionPane:
+          widget.onSwipeQuickPay != null && widget.swipeQuickPayAmount != null
+          ? ActionPane(
+              motion: const DrawerMotion(),
+              extentRatio: 0.34,
+              children: [
+                SlidableAction(
+                  onPressed: (_) {
+                    _triggerSavedPulse();
+                    widget.onSwipeQuickPay?.call();
+                  },
+                  backgroundColor: AppColors.paid,
+                  foregroundColor: Colors.white,
+                  icon: LucideIcons.zap,
+                  label: CurrencyFormatter.formatInr(
+                    widget.swipeQuickPayAmount!,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+              ],
+            )
+          : null,
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        extentRatio: endActions.length == 3
+            ? 0.62
+            : (endActions.length == 2 ? 0.44 : 0.25),
+        children: endActions,
+      ),
+      child: innerRow,
+    );
+
+    if (p.isGlass) {
+      // Fast-path middle rows (95% of list): zero ClipRRect, zero CustomPaint,
+      // zero Path/Shader allocations per scroll frame.
+      if (!widget.isFirstInGroup && !widget.isLastInGroup) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.symmetric(
+              vertical: BorderSide(
+                color: p.isDark
+                    ? Colors.white.withValues(alpha: 0.32)
+                    : Colors.white.withValues(alpha: 0.88),
+                width: 1.4,
+              ),
+            ),
+          ),
+          child: slidable,
+        );
+      }
+
+      return Padding(
+        padding: EdgeInsets.only(bottom: widget.isLastInGroup ? 10 : 0),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: widget.isFirstInGroup && widget.isLastInGroup
+                ? p.cardShadow
+                : null,
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: CustomPaint(
+              foregroundPainter: LiquidGlassGroupRowPainter(
+                isFirst: widget.isFirstInGroup,
+                isLast: widget.isLastInGroup,
+                cornerRadius: corner,
+                isDark: p.isDark,
+              ),
+              child: slidable,
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.only(bottom: widget.isLastInGroup ? 10 : 0),
       child: Container(
@@ -1479,43 +1604,7 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
         ),
         child: ClipRRect(
           borderRadius: radius,
-          child: Slidable(
-            key: ValueKey<String>(
-              'slidable_collect_${widget.customer.rowId}_${widget.activeWeek.id}',
-            ),
-            groupTag: 'collect_rows',
-            startActionPane:
-                widget.onSwipeQuickPay != null &&
-                    widget.swipeQuickPayAmount != null
-                ? ActionPane(
-                    motion: const DrawerMotion(),
-                    extentRatio: 0.34,
-                    children: [
-                      SlidableAction(
-                        onPressed: (_) {
-                          _triggerSavedPulse();
-                          widget.onSwipeQuickPay?.call();
-                        },
-                        backgroundColor: AppColors.paid,
-                        foregroundColor: Colors.white,
-                        icon: LucideIcons.zap,
-                        label: CurrencyFormatter.formatInr(
-                          widget.swipeQuickPayAmount!,
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                      ),
-                    ],
-                  )
-                : null,
-            endActionPane: ActionPane(
-              motion: const DrawerMotion(),
-              extentRatio: endActions.length == 3
-                  ? 0.62
-                  : (endActions.length == 2 ? 0.44 : 0.25),
-              children: endActions,
-            ),
-            child: innerRow,
-          ),
+          child: slidable,
         ),
       ),
     );
@@ -1589,6 +1678,49 @@ class _FilterChipPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(
+              icon,
+              size: 13,
+              color: selected ? AppColors.vaultSky : p.slate,
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: selected ? Colors.white : p.inkSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (p.isGlass) {
+      return FinRouteGlassPill(
+        borderRadius: AppRadii.badge,
+        tintColor: selected
+            ? AppColors.royalIndigo.withValues(alpha: 0.86)
+            : p.glassSurface,
+        rimTint: selected ? Colors.white : null,
+        elevated: false,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppRadii.badge,
+            child: Center(widthFactor: 1, child: content),
+          ),
+        ),
+      );
+    }
+
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadii.badge,
@@ -1597,39 +1729,17 @@ class _FilterChipPill extends StatelessWidget {
             ? Duration.zero
             : const Duration(milliseconds: 170),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: selected ? AppColors.primaryActionGradient : null,
-          color: selected ? null : (p.isGlass ? p.glassSurface : p.surface),
+          color: selected ? null : p.surface,
           borderRadius: AppRadii.badge,
           border: Border.all(
-            color: selected
-                ? Colors.transparent
-                : (p.isGlass ? p.glassBorder : p.rule),
+            color: selected ? Colors.transparent : p.rule,
           ),
           boxShadow: selected ? AppColors.pillShadow : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13,
-                color: selected ? AppColors.vaultSky : p.slate,
-              ),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: selected ? Colors.white : p.inkSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+        child: content,
       ),
     );
   }
@@ -1696,51 +1806,70 @@ class _StatusCycleButton extends StatelessWidget {
     };
 
     final triggerRadius = p.isGlass
-        ? BorderRadius.circular(18)
+        ? BorderRadius.circular(20)
         : AppRadii.input;
+    final buttonRow = SizedBox(
+      height: 44,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 11),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              LucideIcons.slidersHorizontal,
+              size: 14.5,
+              color: active ? p.accent : p.slate,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: active ? p.accent : p.inkSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              LucideIcons.chevronsUpDown,
+              size: 13.5,
+              color: active ? p.accent : p.slateMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (p.isGlass) {
+      return FinRoutePressScale(
+        child: FinRouteGlassPill(
+          borderRadius: triggerRadius,
+          tintColor: active ? p.accentSoft : p.glassSurface,
+          rimTint: active ? p.accent : null,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () => unawaited(_openFilterSheet(context)),
+              borderRadius: triggerRadius,
+              child: buttonRow,
+            ),
+          ),
+        ),
+      );
+    }
+
     return FinRoutePressScale(
       child: Material(
-        color: active ? p.accentSoft : (p.isGlass ? p.glassSurface : p.surface),
+        color: active ? p.accentSoft : p.surface,
         shape: RoundedRectangleBorder(
           borderRadius: triggerRadius,
           side: BorderSide(
-            color: active ? p.accent : (p.isGlass ? p.glassBorder : p.rule),
-            width: p.isGlass ? 1.25 : 1.0,
+            color: active ? p.accent : p.rule,
           ),
         ),
         child: InkWell(
           onTap: () => unawaited(_openFilterSheet(context)),
           borderRadius: triggerRadius,
-          child: SizedBox(
-            height: 44,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 11),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.slidersHorizontal,
-                    size: 14.5,
-                    color: active ? p.accent : p.slate,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: active ? p.accent : p.inkSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    LucideIcons.chevronsUpDown,
-                    size: 13.5,
-                    color: active ? p.accent : p.slateMuted,
-                  ),
-                ],
-              ),
-            ),
-          ),
+          child: buttonRow,
         ),
       ),
     );

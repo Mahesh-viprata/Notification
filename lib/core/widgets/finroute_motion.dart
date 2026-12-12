@@ -115,7 +115,7 @@ class FinRouteAnimatedReveal extends StatelessWidget {
   }
 }
 
-/// Native-feeling horizontal slide + fade route transitions for `GoRouter`.
+/// Native-feeling GPU-accelerated route transitions for `GoRouter`.
 abstract final class FinRoutePageTransitions {
   static CustomTransitionPage<T> slideFade<T>({
     required LocalKey key,
@@ -124,24 +124,22 @@ abstract final class FinRoutePageTransitions {
     return CustomTransitionPage<T>(
       key: key,
       child: child,
-      transitionDuration: const Duration(milliseconds: 260),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 190),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         if (MediaQuery.disableAnimationsOf(context)) return child;
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: Curves.fastOutSlowIn,
           reverseCurve: Curves.easeInCubic,
         );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.06, 0),
-              end: Offset.zero,
-            ).animate(curved),
-            child: child,
-          ),
+        // Pure GPU SlideTransition (zero full-screen offscreen saveLayer pass)
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
         );
       },
     );

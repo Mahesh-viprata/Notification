@@ -268,7 +268,7 @@ void main() {
       expect(find.text('Classic'), findsOneWidget);
       await tester.tap(find.text('Glass'));
       await tester.pumpAndSettle();
-      expect(find.text('Frosted'), findsOneWidget);
+      expect(find.text('Liquid Glass'), findsOneWidget);
 
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();

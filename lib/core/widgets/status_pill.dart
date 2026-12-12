@@ -1,6 +1,7 @@
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
+import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:flutter/material.dart';
 
 enum LoanStatusTone { active, paidOff, archived, deleted }
@@ -103,21 +104,8 @@ class SyncStatusPill extends StatelessWidget {
       SyncVisualState.attention => (p.dangerDark, p.dangerSoft, p.danger),
     };
 
-    final pill = AnimatedContainer(
-      height: 32,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
+    final rowContent = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: AppRadii.badge,
-        border: Border.all(
-          color: dotColor.withValues(alpha: p.isDark ? 0.35 : 0.24),
-        ),
-      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -144,6 +132,34 @@ class SyncStatusPill extends StatelessWidget {
         ],
       ),
     );
+
+    final pill = p.isGlass
+        ? FinRouteGlassPill(
+            borderRadius: AppRadii.badge,
+            tintColor: bg,
+            rimTint: dotColor.withValues(alpha: p.isDark ? 0.55 : 0.72),
+            elevated: false,
+            child: SizedBox(
+              height: 32,
+              child: Center(widthFactor: 1, child: rowContent),
+            ),
+          )
+        : AnimatedContainer(
+            height: 32,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: AppRadii.badge,
+              border: Border.all(
+                color: dotColor.withValues(alpha: p.isDark ? 0.35 : 0.24),
+              ),
+            ),
+            child: rowContent,
+          );
 
     if (onTap == null) return pill;
     return InkWell(

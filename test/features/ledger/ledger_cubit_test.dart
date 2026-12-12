@@ -331,10 +331,10 @@ void main() {
           label: 'Week 2',
           date: '08/11/2026',
         );
-        const state = LedgerState(
+        final state = LedgerState(
           selectedCollectWeekId: 'w2',
           searchQuery: 'nothing-matches',
-          snapshot: LedgerSnapshot(
+          snapshot: const LedgerSnapshot(
             weeks: [w1, w2],
             periods: [
               ClosedPeriod(

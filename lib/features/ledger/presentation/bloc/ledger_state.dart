@@ -5,7 +5,7 @@ import 'package:finroute_collect/features/ledger/domain/services/ledger_calculat
 enum LedgerViewMode { cards, matrix }
 
 class LedgerState extends Equatable {
-  const LedgerState({
+  LedgerState({
     this.tenantEmail = '',
     this.snapshot = const LedgerSnapshot(),
     this.isInitialLoading = true,
@@ -45,10 +45,12 @@ class LedgerState extends Equatable {
 
   bool get hasClosedPeriods => snapshot.periods.isNotEmpty;
 
-  List<LedgerWeek> get openWeeks =>
-      LedgerCalculator.openPeriodWeeks(snapshot.weeks, snapshot.periods);
+  late final List<LedgerWeek> openWeeks = LedgerCalculator.openPeriodWeeks(
+    snapshot.weeks,
+    snapshot.periods,
+  );
 
-  ReconciliationSummary get fullReconciliation =>
+  late final ReconciliationSummary fullReconciliation =
       LedgerCalculator.computeReconciliation(
         weeks: snapshot.weeks,
         customers: snapshot.customers,
@@ -57,7 +59,7 @@ class LedgerState extends Equatable {
         adjustments: snapshot.adjustments,
       );
 
-  ReconciliationSummary get openReconciliation {
+  late final ReconciliationSummary openReconciliation = () {
     final full = fullReconciliation;
     if (!hasClosedPeriods) return full;
     final openIds = openWeeks.map((w) => w.id).toSet();
@@ -74,15 +76,18 @@ class LedgerState extends Equatable {
       grandTotalSalaries: sum((w) => w.salaries),
       rollingCash: full.rollingCash,
     );
-  }
+  }();
 
-  LedgerKpis get kpis =>
-      LedgerCalculator.computeKpis(snapshot.customers, fullReconciliation);
+  late final LedgerKpis kpis = LedgerCalculator.computeKpis(
+    snapshot.customers,
+    fullReconciliation,
+  );
 
-  List<VillageOption> get villages =>
-      LedgerCalculator.extractVillages(snapshot.customers);
+  late final List<VillageOption> villages = LedgerCalculator.extractVillages(
+    snapshot.customers,
+  );
 
-  List<LedgerCustomer> get filteredCustomers =>
+  late final List<LedgerCustomer> filteredCustomers =
       LedgerCalculator.filterCustomers(
         customers: snapshot.customers,
         openWeeks: openWeeks,
@@ -94,14 +99,14 @@ class LedgerState extends Equatable {
 
   /// Full unfiltered customer + village list scoped to the active open period
   /// (used for PDF/CSV exports even while the user has a search filter active).
-  List<LedgerCustomer> get openPeriodExportCustomers =>
+  late final List<LedgerCustomer> openPeriodExportCustomers =
       LedgerCalculator.filterCustomers(
         customers: snapshot.customers,
         openWeeks: openWeeks,
         hasClosedPeriods: hasClosedPeriods,
       );
 
-  LedgerWeek? get activeCollectWeek {
+  late final LedgerWeek? activeCollectWeek = () {
     final weeks = openWeeks;
     if (weeks.isEmpty) return null;
     if (selectedCollectWeekId != null) {
@@ -110,17 +115,17 @@ class LedgerState extends Equatable {
       }
     }
     return weeks.last;
-  }
+  }();
 
-  LedgerWeek? get previousCollectWeek {
+  late final LedgerWeek? previousCollectWeek = () {
     final weeks = snapshot.weeks;
     final active = activeCollectWeek;
     if (active == null) return null;
     final idx = weeks.indexWhere((w) => w.id == active.id);
     return idx > 0 ? weeks[idx - 1] : null;
-  }
+  }();
 
-  LedgerWeek? get activeCashWeek {
+  late final LedgerWeek? activeCashWeek = () {
     final weeks = openWeeks;
     if (weeks.isEmpty) return null;
     if (selectedCashWeekId != null) {
@@ -129,9 +134,9 @@ class LedgerState extends Equatable {
       }
     }
     return weeks.last;
-  }
+  }();
 
-  PeriodDueInfo get periodDue => LedgerCalculator.computePeriodDue(
+  late final PeriodDueInfo periodDue = LedgerCalculator.computePeriodDue(
     weeks: snapshot.weeks,
     periods: snapshot.periods,
     periodMonths: snapshot.periodMonths,

@@ -48,9 +48,18 @@ class LedgerShellScreen extends StatefulWidget {
 
 class _LedgerShellScreenState extends State<LedgerShellScreen> {
   int _selectedIndex = 0;
+  final Set<int> _mountedTabs = <int>{0};
   bool _forcedPromptShown = false;
   String? _busyExportKey;
   String? _dismissedPlanDateOverride;
+
+  void _selectTab(int index) {
+    if (_selectedIndex == index && _mountedTabs.contains(index)) return;
+    setState(() {
+      _mountedTabs.add(index);
+      _selectedIndex = index;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -251,6 +260,13 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
           final session = authState.session;
 
           return BlocBuilder<LedgerCubit, LedgerState>(
+            buildWhen: (prev, curr) =>
+                prev.snapshot.lenderProfile.businessName !=
+                    curr.snapshot.lenderProfile.businessName ||
+                prev.isRefreshing != curr.isRefreshing ||
+                prev.shouldShowPeriodReminder !=
+                    curr.shouldShowPeriodReminder ||
+                prev.periodDue != curr.periodDue,
             builder: (context, ledgerState) {
               final profileBusiness = ledgerState
                   .snapshot
@@ -262,6 +278,241 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   : (session?.displayBusinessName ?? l10n.appTitle);
 
               final p = context.palette;
+
+              final tabStage = _AnimatedTabStage(
+                index: _selectedIndex,
+                children: [
+                  RepaintBoundary(
+                    child: QuickCollectTab(
+                      businessName: businessName,
+                      onOpenCustomerSheet: _openCustomerQuickSheet,
+                      onOpenAddCustomer: _openAddCustomer,
+                      onOpenAddWeek: () =>
+                          unawaited(AddWeekSheet.show(context)),
+                      onOpenRenewCustomer: (c) => unawaited(
+                        RenewLoanSheet.show(context, customer: c),
+                      ),
+                    ),
+                  ),
+                  if (_mountedTabs.contains(1))
+                    RepaintBoundary(
+                      child: LedgerDirectoryTab(
+                        onOpenCustomerSheet: _openCustomerQuickSheet,
+                        onOpenAddCustomer: _openAddCustomer,
+                        onOpenEditCustomer: (c) => unawaited(
+                          AddEditCustomerSheet.showEdit(
+                            context,
+                            customer: c,
+                          ),
+                        ),
+                        onOpenRenewCustomer: (c) => unawaited(
+                          RenewLoanSheet.show(context, customer: c),
+                        ),
+                        onOpenDeleteCustomer: (c) => unawaited(
+                          DeleteCustomerSheet.show(context, customer: c),
+                        ),
+                        onOpenEditWeekOneDate: () =>
+                            unawaited(EditWeekOneDateSheet.show(context)),
+                        onOpenAddVillage: () =>
+                            unawaited(AddVillageSheet.show(context)),
+                        onOpenAddWeek: () =>
+                            unawaited(AddWeekSheet.show(context)),
+                        onOpenBatchArchive: () => unawaited(
+                          BatchArchiveRenewSheet.show(context),
+                        ),
+                        onOpenArchive: () =>
+                            unawaited(context.push(AppRoutes.archive)),
+                        onOpenHistory: () =>
+                            unawaited(context.push(AppRoutes.history)),
+                        onOpenPeriods: () =>
+                            unawaited(context.push(AppRoutes.periods)),
+                        onOpenLenderProfile: () => unawaited(
+                          LenderProfileSheet.show(
+                            context,
+                            accountEmail: session?.email ?? '',
+                            subscriptionExpiresAtMs:
+                                session?.subscriptionExpiresAtMs,
+                          ),
+                        ),
+                        onOpenGuide: () => unawaited(
+                          GuidedTourSheet.show(
+                            context,
+                            accountEmail: session?.email ?? '',
+                          ),
+                        ),
+                        busyExportKey: _busyExportKey,
+                        onExportPdf: () {
+                          final s = context.read<LedgerCubit>().state;
+                          unawaited(
+                            _runExport(
+                              'pdf',
+                              () => sl<LedgerExportService>().sharePdfReport(
+                                businessName: businessName,
+                                customers: s.openPeriodExportCustomers,
+                                weeks: s.openWeeks,
+                                kpis: s.kpis,
+                                reconciliation: s.openReconciliation,
+                              ),
+                            ),
+                          );
+                        },
+                        onExportCsv: () {
+                          final s = context.read<LedgerCubit>().state;
+                          unawaited(
+                            _runExport(
+                              'csv',
+                              () => sl<LedgerExportService>().shareCsvExport(
+                                businessName: businessName,
+                                customers: s.openPeriodExportCustomers,
+                                weeks: s.openWeeks,
+                                reconciliation: s.openReconciliation,
+                              ),
+                            ),
+                          );
+                        },
+                        onExportBackup: () => unawaited(
+                          _runExport(
+                            'backup',
+                            () => sl<LedgerExportService>()
+                                .exportAndShareFullBackup(
+                                  email: session?.email ?? '',
+                                  businessName: businessName,
+                                  clientName: session?.clientName ?? '',
+                                ),
+                          ),
+                        ),
+                        onJumpToCashWeek: (weekId) {
+                          context.read<LedgerCubit>().selectCashWeek(weekId);
+                          _selectTab(2);
+                        },
+                      ),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  if (_mountedTabs.contains(2))
+                    const RepaintBoundary(
+                      child: WeeklyCashTab(),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  if (_mountedTabs.contains(3))
+                    RepaintBoundary(
+                      child: _MoreTab(
+                        session: session,
+                        businessName: businessName,
+                        onOpenLenderProfile: () => unawaited(
+                          LenderProfileSheet.show(
+                            context,
+                            accountEmail: session?.email ?? '',
+                            subscriptionExpiresAtMs:
+                                session?.subscriptionExpiresAtMs,
+                          ),
+                        ),
+                        onOpenAddCustomer: _openAddCustomer,
+                        onOpenAddVillage: () =>
+                            unawaited(AddVillageSheet.show(context)),
+                        onOpenAddWeek: () =>
+                            unawaited(AddWeekSheet.show(context)),
+                        onDeleteLatestWeek: () => unawaited(
+                          _confirmDeleteLatestWeek(
+                            context.read<LedgerCubit>().state,
+                          ),
+                        ),
+                        onOpenEditWeekOneDate: () =>
+                            unawaited(EditWeekOneDateSheet.show(context)),
+                        onOpenBatchArchive: () => unawaited(
+                          BatchArchiveRenewSheet.show(context),
+                        ),
+                        busyExportKey: _busyExportKey,
+                        onExportPdf: () {
+                          final s = context.read<LedgerCubit>().state;
+                          unawaited(
+                            _runExport(
+                              'pdf',
+                              () => sl<LedgerExportService>().sharePdfReport(
+                                businessName: businessName,
+                                customers: s.openPeriodExportCustomers,
+                                weeks: s.openWeeks,
+                                kpis: s.kpis,
+                                reconciliation: s.openReconciliation,
+                              ),
+                            ),
+                          );
+                        },
+                        onExportCsv: () {
+                          final s = context.read<LedgerCubit>().state;
+                          unawaited(
+                            _runExport(
+                              'csv',
+                              () => sl<LedgerExportService>().shareCsvExport(
+                                businessName: businessName,
+                                customers: s.openPeriodExportCustomers,
+                                weeks: s.openWeeks,
+                                reconciliation: s.openReconciliation,
+                              ),
+                            ),
+                          );
+                        },
+                        onExportBackup: () => unawaited(
+                          _runExport(
+                            'backup',
+                            () => sl<LedgerExportService>()
+                                .exportAndShareFullBackup(
+                                  email: session?.email ?? '',
+                                  businessName: businessName,
+                                  clientName: session?.clientName ?? '',
+                                ),
+                          ),
+                        ),
+                        onOpenGuide: () => unawaited(
+                          GuidedTourSheet.show(
+                            context,
+                            accountEmail: session?.email ?? '',
+                          ),
+                        ),
+                        onOpenSyncQueue: () =>
+                            unawaited(UnsentChangesSheet.show(context)),
+                        onRefreshCloud: () => unawaited(
+                          context.read<LedgerCubit>().refreshFromCloud(),
+                        ),
+                        onChangePassword:
+                            session != null && session.deviceSessionManaged
+                            ? () => unawaited(
+                                ChangePasswordSheet.show(
+                                  context,
+                                  session: session,
+                                ),
+                              )
+                            : null,
+                        onSignOut: () => unawaited(_confirmSignOut()),
+                      ),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                ],
+              );
+
+              final statusBanners = <Widget>[
+                SyncStatusBar(
+                  onOpenDetails: () =>
+                      unawaited(UnsentChangesSheet.show(context)),
+                ),
+                _buildPlanExpiryBanner(
+                  context,
+                  session: session,
+                  businessName: businessName,
+                ),
+                if (ledgerState.shouldShowPeriodReminder)
+                  _PeriodReminderBanner(
+                    periodDue: ledgerState.periodDue,
+                    onReviewAndClose: () =>
+                        unawaited(context.push(AppRoutes.closePeriod)),
+                    onSnooze: () => unawaited(
+                      context.read<LedgerCubit>().snoozePeriodReminder(),
+                    ),
+                  ),
+              ];
+
               return FinRouteGlassBackdrop(
                 child: Scaffold(
                   backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
@@ -269,6 +520,7 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   appBar: AppBar(
                     automaticallyImplyLeading: false,
                     titleSpacing: 14,
+                    backgroundColor: p.isGlass ? Colors.transparent : null,
                     flexibleSpace: p.isGlass
                         ? const FinRouteGlassAppBarBackground()
                         : null,
@@ -293,7 +545,9 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                       child: ledgerState.isRefreshing
                           ? LinearProgressIndicator(
                               minHeight: 2,
-                              backgroundColor: p.rule,
+                              backgroundColor: p.isGlass
+                                  ? Colors.transparent
+                                  : p.rule,
                               color: p.accent,
                             )
                           : Container(
@@ -304,232 +558,16 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                   ),
                   body: Column(
                     children: [
-                      SyncStatusBar(
-                        onOpenDetails: () =>
-                            unawaited(UnsentChangesSheet.show(context)),
-                      ),
-                      _buildPlanExpiryBanner(
-                        context,
-                        session: session,
-                        businessName: businessName,
-                      ),
-                      if (ledgerState.shouldShowPeriodReminder)
-                        _PeriodReminderBanner(
-                          periodDue: ledgerState.periodDue,
-                          onReviewAndClose: () =>
-                              unawaited(context.push(AppRoutes.closePeriod)),
-                          onSnooze: () => unawaited(
-                            context.read<LedgerCubit>().snoozePeriodReminder(),
-                          ),
-                        ),
+                      ...statusBanners,
                       Expanded(
-                        child: _AnimatedTabStage(
-                          index: _selectedIndex,
-                          children: [
-                            QuickCollectTab(
-                              businessName: businessName,
-                              onOpenCustomerSheet: _openCustomerQuickSheet,
-                              onOpenAddCustomer: _openAddCustomer,
-                              onOpenAddWeek: () =>
-                                  unawaited(AddWeekSheet.show(context)),
-                              onOpenRenewCustomer: (c) => unawaited(
-                                RenewLoanSheet.show(context, customer: c),
-                              ),
-                            ),
-                            LedgerDirectoryTab(
-                              onOpenCustomerSheet: _openCustomerQuickSheet,
-                              onOpenAddCustomer: _openAddCustomer,
-                              onOpenEditCustomer: (c) => unawaited(
-                                AddEditCustomerSheet.showEdit(
-                                  context,
-                                  customer: c,
-                                ),
-                              ),
-                              onOpenRenewCustomer: (c) => unawaited(
-                                RenewLoanSheet.show(context, customer: c),
-                              ),
-                              onOpenDeleteCustomer: (c) => unawaited(
-                                DeleteCustomerSheet.show(context, customer: c),
-                              ),
-                              onOpenEditWeekOneDate: () =>
-                                  unawaited(EditWeekOneDateSheet.show(context)),
-                              onOpenAddVillage: () =>
-                                  unawaited(AddVillageSheet.show(context)),
-                              onOpenAddWeek: () =>
-                                  unawaited(AddWeekSheet.show(context)),
-                              onOpenBatchArchive: () => unawaited(
-                                BatchArchiveRenewSheet.show(context),
-                              ),
-                              onOpenArchive: () =>
-                                  unawaited(context.push(AppRoutes.archive)),
-                              onOpenHistory: () =>
-                                  unawaited(context.push(AppRoutes.history)),
-                              onOpenPeriods: () =>
-                                  unawaited(context.push(AppRoutes.periods)),
-                              onOpenLenderProfile: () => unawaited(
-                                LenderProfileSheet.show(
-                                  context,
-                                  accountEmail: session?.email ?? '',
-                                  subscriptionExpiresAtMs:
-                                      session?.subscriptionExpiresAtMs,
-                                ),
-                              ),
-                              onOpenGuide: () => unawaited(
-                                GuidedTourSheet.show(
-                                  context,
-                                  accountEmail: session?.email ?? '',
-                                ),
-                              ),
-                              busyExportKey: _busyExportKey,
-                              onExportPdf: () => unawaited(
-                                _runExport(
-                                  'pdf',
-                                  () =>
-                                      sl<LedgerExportService>().sharePdfReport(
-                                        businessName: businessName,
-                                        customers: ledgerState
-                                            .openPeriodExportCustomers,
-                                        weeks: ledgerState.openWeeks,
-                                        kpis: ledgerState.kpis,
-                                        reconciliation:
-                                            ledgerState.openReconciliation,
-                                      ),
-                                ),
-                              ),
-                              onExportCsv: () => unawaited(
-                                _runExport(
-                                  'csv',
-                                  () =>
-                                      sl<LedgerExportService>().shareCsvExport(
-                                        businessName: businessName,
-                                        customers: ledgerState
-                                            .openPeriodExportCustomers,
-                                        weeks: ledgerState.openWeeks,
-                                        reconciliation:
-                                            ledgerState.openReconciliation,
-                                      ),
-                                ),
-                              ),
-                              onExportBackup: () => unawaited(
-                                _runExport(
-                                  'backup',
-                                  () => sl<LedgerExportService>()
-                                      .exportAndShareFullBackup(
-                                        email: session?.email ?? '',
-                                        businessName: businessName,
-                                        clientName: session?.clientName ?? '',
-                                      ),
-                                ),
-                              ),
-                              onJumpToCashWeek: (weekId) {
-                                context.read<LedgerCubit>().selectCashWeek(
-                                  weekId,
-                                );
-                                setState(() => _selectedIndex = 2);
-                              },
-                            ),
-                            const WeeklyCashTab(),
-                            _MoreTab(
-                              session: session,
-                              businessName: businessName,
-                              ledgerState: ledgerState,
-                              onOpenLenderProfile: () => unawaited(
-                                LenderProfileSheet.show(
-                                  context,
-                                  accountEmail: session?.email ?? '',
-                                  subscriptionExpiresAtMs:
-                                      session?.subscriptionExpiresAtMs,
-                                ),
-                              ),
-                              onOpenAddCustomer: _openAddCustomer,
-                              onOpenAddVillage: () =>
-                                  unawaited(AddVillageSheet.show(context)),
-                              onOpenAddWeek: () =>
-                                  unawaited(AddWeekSheet.show(context)),
-                              onDeleteLatestWeek: () => unawaited(
-                                _confirmDeleteLatestWeek(ledgerState),
-                              ),
-                              onOpenEditWeekOneDate: () =>
-                                  unawaited(EditWeekOneDateSheet.show(context)),
-                              onOpenBatchArchive: () => unawaited(
-                                BatchArchiveRenewSheet.show(context),
-                              ),
-                              busyExportKey: _busyExportKey,
-                              onExportPdf: () => unawaited(
-                                _runExport(
-                                  'pdf',
-                                  () =>
-                                      sl<LedgerExportService>().sharePdfReport(
-                                        businessName: businessName,
-                                        customers: ledgerState
-                                            .openPeriodExportCustomers,
-                                        weeks: ledgerState.openWeeks,
-                                        kpis: ledgerState.kpis,
-                                        reconciliation:
-                                            ledgerState.openReconciliation,
-                                      ),
-                                ),
-                              ),
-                              onExportCsv: () => unawaited(
-                                _runExport(
-                                  'csv',
-                                  () =>
-                                      sl<LedgerExportService>().shareCsvExport(
-                                        businessName: businessName,
-                                        customers: ledgerState
-                                            .openPeriodExportCustomers,
-                                        weeks: ledgerState.openWeeks,
-                                        reconciliation:
-                                            ledgerState.openReconciliation,
-                                      ),
-                                ),
-                              ),
-                              onExportBackup: () => unawaited(
-                                _runExport(
-                                  'backup',
-                                  () => sl<LedgerExportService>()
-                                      .exportAndShareFullBackup(
-                                        email: session?.email ?? '',
-                                        businessName: businessName,
-                                        clientName: session?.clientName ?? '',
-                                      ),
-                                ),
-                              ),
-                              onOpenGuide: () => unawaited(
-                                GuidedTourSheet.show(
-                                  context,
-                                  accountEmail: session?.email ?? '',
-                                ),
-                              ),
-                              onOpenSyncQueue: () =>
-                                  unawaited(UnsentChangesSheet.show(context)),
-                              onRefreshCloud: () => unawaited(
-                                context.read<LedgerCubit>().refreshFromCloud(),
-                              ),
-                              onChangePassword:
-                                  session != null &&
-                                      session.deviceSessionManaged
-                                  ? () => unawaited(
-                                      ChangePasswordSheet.show(
-                                        context,
-                                        session: session,
-                                      ),
-                                    )
-                                  : null,
-                              onSignOut: () => unawaited(_confirmSignOut()),
-                            ),
-                          ],
-                        ),
+                        key: const ValueKey('shell_tab_expanded'),
+                        child: tabStage,
                       ),
                     ],
                   ),
                   bottomNavigationBar: FloatingGlassDock(
                     selectedIndex: _selectedIndex,
-                    onSelected: (index) {
-                      if (index != _selectedIndex) {
-                        setState(() => _selectedIndex = index);
-                      }
-                    },
+                    onSelected: _selectTab,
                     items: [
                       FloatingDockItem(
                         icon: LucideIcons.zap,
@@ -678,9 +716,10 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
   }
 }
 
-/// Smooth state-preserving tab stage combining `IndexedStack` offstage
-/// preservation with a crisp fade + micro-slide entrance on tab switches.
-class _AnimatedTabStage extends StatefulWidget {
+/// Zero-`saveLayer` instant state-preserving tab stage combining `IndexedStack`
+/// offstage preservation with per-tab `RepaintBoundary` isolation so switching
+/// tabs stays locked at 60fps while the Floating Liquid Glass Dock droplet glides.
+class _AnimatedTabStage extends StatelessWidget {
   const _AnimatedTabStage({
     required this.index,
     required this.children,
@@ -690,63 +729,10 @@ class _AnimatedTabStage extends StatefulWidget {
   final List<Widget> children;
 
   @override
-  State<_AnimatedTabStage> createState() => _AnimatedTabStageState();
-}
-
-class _AnimatedTabStageState extends State<_AnimatedTabStage>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _opacity;
-  late final Animation<Offset> _slide;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 210),
-      value: 1,
-    );
-    final curved = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-    );
-    _opacity = Tween<double>(begin: 0.72, end: 1).animate(curved);
-    _slide = Tween<Offset>(
-      begin: const Offset(0, 0.016),
-      end: Offset.zero,
-    ).animate(curved);
-  }
-
-  @override
-  void didUpdateWidget(covariant _AnimatedTabStage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.index != widget.index &&
-        !MediaQuery.disableAnimationsOf(context)) {
-      unawaited(_controller.forward(from: 0));
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final stack = IndexedStack(
-      index: widget.index,
-      children: widget.children,
-    );
-    if (MediaQuery.disableAnimationsOf(context)) return stack;
-
-    return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(
-        position: _slide,
-        child: stack,
-      ),
+    return IndexedStack(
+      index: index,
+      children: children,
     );
   }
 }
@@ -873,7 +859,6 @@ class _MoreTab extends StatelessWidget {
   const _MoreTab({
     required this.session,
     required this.businessName,
-    required this.ledgerState,
     required this.onOpenLenderProfile,
     required this.onOpenAddCustomer,
     required this.onOpenAddVillage,
@@ -894,7 +879,6 @@ class _MoreTab extends StatelessWidget {
 
   final OperatorSession? session;
   final String businessName;
-  final LedgerState ledgerState;
   final VoidCallback onOpenLenderProfile;
   final VoidCallback onOpenAddCustomer;
   final VoidCallback onOpenAddVillage;
@@ -917,625 +901,649 @@ class _MoreTab extends StatelessWidget {
     final l10n = context.l10n;
     final isTelugu = context.isTelugu;
     final textTheme = Theme.of(context).textTheme;
-    final profile = ledgerState.snapshot.lenderProfile;
-    final kpis = ledgerState.kpis;
-    final archiveCount = ledgerState.snapshot.archive.length;
-    final periodCount = ledgerState.snapshot.periods.length;
-    final villageCount = ledgerState.villages.length;
-    final weekCount = ledgerState.openWeeks.length;
-    final recovery = kpis.totalPayable > 0
-        ? (kpis.totalCollections / kpis.totalPayable).clamp(0.0, 1.0)
-        : 0.0;
-    final recoveryPct = (recovery * 100).round();
-
     final p = context.palette;
-    return RefreshIndicator(
-      color: p.accent,
-      onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
-      child: ListView(
-        key: const ValueKey('more_tab_list'),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 118),
-        children: [
-          // 1. Flagship Obsidian Gold Pass (Normal) / Crystal Liquid Glass Pass (Glass)
-          FinRoutePressScale(
-            child: FinRouteVaultCard(
-              gradient: p.isGlass ? null : AppColors.profileCardGradient,
-              accentGlow: AppColors.goldMid,
-              padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
-              onTap: onOpenLenderProfile,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+
+    return BlocBuilder<LedgerCubit, LedgerState>(
+      buildWhen: (prev, curr) => prev.snapshot != curr.snapshot,
+      builder: (context, ledgerState) {
+        final profile = ledgerState.snapshot.lenderProfile;
+        final kpis = ledgerState.kpis;
+        final archiveCount = ledgerState.snapshot.archive.length;
+        final periodCount = ledgerState.snapshot.periods.length;
+        final villageCount = ledgerState.villages.length;
+        final weekCount = ledgerState.openWeeks.length;
+        final recovery = kpis.totalPayable > 0
+            ? (kpis.totalCollections / kpis.totalPayable).clamp(0.0, 1.0)
+            : 0.0;
+        final recoveryPct = (recovery * 100).round();
+
+        return RefreshIndicator(
+          color: p.accent,
+          onRefresh: () => context.read<LedgerCubit>().refreshFromCloud(),
+          child: ListView(
+            key: const ValueKey('more_tab_list'),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 118),
+            children: [
+              // 1. Flagship Obsidian Gold Pass (Normal) / Crystal Liquid Glass Pass (Glass)
+              FinRoutePressScale(
+                child: FinRouteVaultCard(
+                  gradient: p.isGlass ? null : AppColors.profileCardGradient,
+                  accentGlow: AppColors.goldMid,
+                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+                  onTap: onOpenLenderProfile,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Embossed Obsidian & Brushed Gold Monogram Crest
-                      Container(
-                        width: 44,
-                        height: 44,
-                        padding: const EdgeInsets.all(1.2),
-                        decoration: BoxDecoration(
-                          gradient: AppColors.goldRimGradient,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.goldMid.withValues(alpha: 0.22),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Container(
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFF1F222B), Color(0xFF0E1016)],
-                            ),
-                            borderRadius: BorderRadius.circular(12.8),
-                          ),
-                          child: Text(
-                            _businessInitials(businessName),
-                            style: textTheme.titleMedium?.copyWith(
-                              color: AppColors.goldHighlight,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              businessName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleMedium?.copyWith(
-                                color: Colors.white,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                            const SizedBox(height: 2.5),
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    profile.lenderName.isNotEmpty
-                                        ? profile.lenderName
-                                        : (session?.email ?? ''),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: AppColors.vaultMuted,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                      Row(
+                        children: [
+                          // Embossed Obsidian & Brushed Gold Monogram Crest
+                          Container(
+                            width: 44,
+                            height: 44,
+                            padding: const EdgeInsets.all(1.2),
+                            decoration: BoxDecoration(
+                              gradient: AppColors.goldRimGradient,
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.goldMid.withValues(
+                                    alpha: 0.22,
                                   ),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
                                 ),
-                                if (profile.collectionDay
-                                    .trim()
-                                    .isNotEmpty) ...[
-                                  const SizedBox(width: 7),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 1.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.goldMid.withValues(
-                                        alpha: 0.14,
-                                      ),
-                                      borderRadius: AppRadii.badge,
-                                      border: Border.all(
-                                        color: AppColors.goldHighlight
-                                            .withValues(alpha: 0.35),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      profile.collectionDay.trim(),
-                                      style: textTheme.labelSmall?.copyWith(
-                                        fontSize: 10,
-                                        color: AppColors.goldHighlight,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.goldMid.withValues(alpha: 0.14),
-                          borderRadius: AppRadii.badge,
-                          border: Border.all(
-                            color: AppColors.goldHighlight.withValues(
-                              alpha: 0.42,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              LucideIcons.pencil,
-                              size: 12,
-                              color: AppColors.goldHighlight,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              l10n.actionEdit,
-                              style: textTheme.labelSmall?.copyWith(
-                                fontSize: 11,
-                                color: AppColors.goldHighlight,
-                                fontWeight: FontWeight.w700,
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF1F222B),
+                                    Color(0xFF0E1016),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(12.8),
+                              ),
+                              child: Text(
+                                _businessInitials(businessName),
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: AppColors.goldHighlight,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.6,
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 13),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          isTelugu ? 'రికవరీ పురోగతి' : 'Portfolio recovery',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: AppColors.vaultMuted,
-                            fontWeight: FontWeight.w600,
                           ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.goldMid.withValues(alpha: 0.16),
-                          borderRadius: AppRadii.badge,
-                          border: Border.all(
-                            color: AppColors.goldHighlight.withValues(
-                              alpha: 0.42,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  businessName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.5),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        profile.lenderName.isNotEmpty
+                                            ? profile.lenderName
+                                            : (session?.email ?? ''),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: AppColors.vaultMuted,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    if (profile.collectionDay
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                      const SizedBox(width: 7),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.goldMid.withValues(
+                                            alpha: 0.14,
+                                          ),
+                                          borderRadius: AppRadii.badge,
+                                          border: Border.all(
+                                            color: AppColors.goldHighlight
+                                                .withValues(alpha: 0.35),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          profile.collectionDay.trim(),
+                                          style: textTheme.labelSmall?.copyWith(
+                                            fontSize: 10,
+                                            color: AppColors.goldHighlight,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        child: Text(
-                          '$recoveryPct%',
-                          style: AppTypography.amount(
-                            context,
-                            fontSize: 11,
-                            color: AppColors.goldHighlight,
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.goldMid.withValues(alpha: 0.14),
+                              borderRadius: AppRadii.badge,
+                              border: Border.all(
+                                color: AppColors.goldHighlight.withValues(
+                                  alpha: 0.42,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  LucideIcons.pencil,
+                                  size: 12,
+                                  color: AppColors.goldHighlight,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  l10n.actionEdit,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontSize: 11,
+                                    color: AppColors.goldHighlight,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  AnimatedProgressBar(
-                    value: recovery,
-                    height: 5.5,
-                    gradient: AppColors.goldBarGradient,
-                    trackColor: Colors.white.withValues(alpha: 0.10),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xA608090D),
-                      borderRadius: AppRadii.input,
-                      border: Border.all(
-                        color: AppColors.goldHighlight.withValues(alpha: 0.22),
-                      ),
-                    ),
-                    child: IntrinsicHeight(
-                      child: Row(
+                      const SizedBox(height: 13),
+                      Row(
                         children: [
                           Expanded(
-                            child: _RouteStatPill(
-                              label: l10n.kpiActiveLoans,
-                              value: '${kpis.activeCount}',
-                              onDark: true,
+                            child: Text(
+                              isTelugu
+                                  ? 'రికవరీ పురోగతి'
+                                  : 'Portfolio recovery',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.vaultMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                          VerticalDivider(
-                            width: 14,
-                            thickness: 1,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.goldMid.withValues(alpha: 0.16),
+                              borderRadius: AppRadii.badge,
+                              border: Border.all(
+                                color: AppColors.goldHighlight.withValues(
+                                  alpha: 0.42,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              '$recoveryPct%',
+                              style: AppTypography.amount(
+                                context,
+                                fontSize: 11,
+                                color: AppColors.goldHighlight,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      AnimatedProgressBar(
+                        value: recovery,
+                        height: 5.5,
+                        gradient: AppColors.goldBarGradient,
+                        trackColor: Colors.white.withValues(alpha: 0.10),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xA608090D),
+                          borderRadius: AppRadii.input,
+                          border: Border.all(
                             color: AppColors.goldHighlight.withValues(
-                              alpha: 0.18,
+                              alpha: 0.22,
                             ),
                           ),
-                          Expanded(
-                            child: _RouteStatPill(
-                              label: l10n.statusPaidOff,
-                              value: '${kpis.paidOffCount}',
-                              color: AppColors.vaultEmerald,
-                              onDark: true,
-                            ),
+                        ),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _RouteStatPill(
+                                  label: l10n.kpiActiveLoans,
+                                  value: '${kpis.activeCount}',
+                                  onDark: true,
+                                ),
+                              ),
+                              VerticalDivider(
+                                width: 14,
+                                thickness: 1,
+                                color: AppColors.goldHighlight.withValues(
+                                  alpha: 0.18,
+                                ),
+                              ),
+                              Expanded(
+                                child: _RouteStatPill(
+                                  label: l10n.statusPaidOff,
+                                  value: '${kpis.paidOffCount}',
+                                  color: AppColors.vaultEmerald,
+                                  onDark: true,
+                                ),
+                              ),
+                              VerticalDivider(
+                                width: 14,
+                                thickness: 1,
+                                color: AppColors.goldHighlight.withValues(
+                                  alpha: 0.18,
+                                ),
+                              ),
+                              Expanded(
+                                child: _RouteStatPill(
+                                  label: isTelugu ? 'గ్రామాలు' : 'Villages',
+                                  value: '$villageCount',
+                                  color: AppColors.goldHighlight,
+                                  onDark: true,
+                                ),
+                              ),
+                              VerticalDivider(
+                                width: 14,
+                                thickness: 1,
+                                color: AppColors.goldHighlight.withValues(
+                                  alpha: 0.18,
+                                ),
+                              ),
+                              Expanded(
+                                child: _RouteStatPill(
+                                  label: isTelugu ? 'వారాలు' : 'Weeks',
+                                  value: '$weekCount',
+                                  onDark: true,
+                                ),
+                              ),
+                            ],
                           ),
-                          VerticalDivider(
-                            width: 14,
-                            thickness: 1,
-                            color: AppColors.goldHighlight.withValues(
-                              alpha: 0.18,
-                            ),
-                          ),
-                          Expanded(
-                            child: _RouteStatPill(
-                              label: isTelugu ? 'గ్రామాలు' : 'Villages',
-                              value: '$villageCount',
-                              color: AppColors.goldHighlight,
-                              onDark: true,
-                            ),
-                          ),
-                          VerticalDivider(
-                            width: 14,
-                            thickness: 1,
-                            color: AppColors.goldHighlight.withValues(
-                              alpha: 0.18,
-                            ),
-                          ),
-                          Expanded(
-                            child: _RouteStatPill(
-                              label: isTelugu ? 'వారాలు' : 'Weeks',
-                              value: '$weekCount',
-                              onDark: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // 2. Open-Canvas Circular Quick Actions (Revolut / Wise / Apple Pay signature)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _QuickCircleAction(
+                        icon: LucideIcons.userPlus,
+                        label: isTelugu ? 'కస్టమర్' : 'Customer',
+                        accent: p.accent,
+                        bg: p.accentSoft,
+                        onTap: onOpenAddCustomer,
+                      ),
+                    ),
+                    Expanded(
+                      child: _QuickCircleAction(
+                        icon: LucideIcons.mapPinPlus,
+                        label: isTelugu ? 'గ్రామం' : 'Village',
+                        accent: p.violet,
+                        bg: p.villageTint,
+                        onTap: onOpenAddVillage,
+                      ),
+                    ),
+                    Expanded(
+                      child: _QuickCircleAction(
+                        icon: LucideIcons.calendarPlus,
+                        label: l10n.actionAddWeek,
+                        accent: p.paid,
+                        bg: p.paidSoft,
+                        onTap: onOpenAddWeek,
+                      ),
+                    ),
+                    Expanded(
+                      child: _QuickCircleAction(
+                        icon: LucideIcons.refreshCw,
+                        label: l10n.actionSyncNow,
+                        accent: p.waiting,
+                        bg: p.waitingSoft,
+                        onTap: onRefreshCloud,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 14),
+              _SectionLabel(
+                label: isTelugu ? 'రికార్డులు & ఆడిట్' : 'Records & audit',
+              ),
+              const SizedBox(height: 7),
+
+              // 3. Executive Ledger Statements Card (2-line hierarchy + live badges)
+              BlocBuilder<SyncCubit, SyncStatusSnapshot>(
+                builder: (context, sync) {
+                  final hasSyncIssue = sync.failedCount > 0 || sync.authBlocked;
+                  final syncPending = sync.pendingCount > 0;
+                  return FinRouteGroupedCard(
+                    dividerIndent: 64,
+                    children: [
+                      _ExecutiveRowTile(
+                        icon: LucideIcons.archive,
+                        title: l10n.navArchive,
+                        subtitle: isTelugu
+                            ? 'ముగిసిన, పునరుద్ధరించిన & తొలగించిన లోన్లు'
+                            : 'Completed, renewed & deleted loans',
+                        accent: p.violet,
+                        accentSoft: p.villageTint,
+                        pillText: archiveCount > 0 ? '$archiveCount' : null,
+                        onTap: () => unawaited(context.push(AppRoutes.archive)),
+                      ),
+                      _ExecutiveRowTile(
+                        icon: LucideIcons.calendarRange,
+                        title: l10n.actionPeriods,
+                        subtitle: isTelugu
+                            ? '4 నెలల సైకిల్స్, నగదు పుస్తకం & సవరణలు'
+                            : '4-month cycles, cash book & locks',
+                        accent: p.accent,
+                        accentSoft: p.accentSoft,
+                        pillText: periodCount > 0 ? '$periodCount' : null,
+                        onTap: () => unawaited(context.push(AppRoutes.periods)),
+                      ),
+                      _ExecutiveRowTile(
+                        icon: LucideIcons.history,
+                        title: l10n.actionHistory,
+                        subtitle: isTelugu
+                            ? 'మార్పులు & చెల్లింపుల లైవ్ ఆడిట్ ట్రైల్'
+                            : 'Live audit trail of edits & payments',
+                        accent: p.paid,
+                        accentSoft: p.paidSoft,
+                        onTap: () => unawaited(context.push(AppRoutes.history)),
+                      ),
+                      _ExecutiveRowTile(
+                        icon: LucideIcons.cloud,
+                        title: isTelugu
+                            ? 'సింక్ & ఆఫ్‌లైన్ క్యూ'
+                            : 'Sync & offline queue',
+                        subtitle: hasSyncIssue
+                            ? (isTelugu
+                                  ? 'సమస్యను పరిశీలించి మళ్ళీ ప్రయత్నించండి'
+                                  : 'Action required to finish syncing')
+                            : (syncPending
+                                  ? (isTelugu
+                                        ? '${sync.pendingCount} మార్పులు అప్‌లోడ్ కావాల్సి ఉంది'
+                                        : '${sync.pendingCount} pending cloud updates')
+                                  : (isTelugu
+                                        ? 'అన్ని మార్పులు సేవ్ అయ్యాయి'
+                                        : 'All changes saved to cloud')),
+                        accent: hasSyncIssue
+                            ? p.danger
+                            : (syncPending ? p.waiting : p.paid),
+                        accentSoft: hasSyncIssue
+                            ? p.dangerSoft
+                            : (syncPending ? p.waitingSoft : p.paidSoft),
+                        pillText: hasSyncIssue
+                            ? (isTelugu ? 'దోషం' : 'Issue')
+                            : (syncPending
+                                  ? '${sync.pendingCount}'
+                                  : (isTelugu ? 'సేవ్' : 'Synced')),
+                        pillColor: hasSyncIssue
+                            ? p.dangerDark
+                            : (syncPending ? p.waitingDark : p.paidDark),
+                        pillBg: hasSyncIssue
+                            ? p.dangerSoft
+                            : (syncPending ? p.waitingSoft : p.paidSoft),
+                        onTap: onOpenSyncQueue,
+                      ),
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 20),
+              _SectionLabel(
+                label: isTelugu ? 'నివేదికలు & బ్యాకప్' : 'Reports & exports',
+              ),
+              const SizedBox(height: 8),
+
+              // 4. Asymmetric Editorial 1 + 2 Reports Deck (Featured PDF + CSV/JSON)
+              _FeaturedReportCard(
+                formatTag: 'PDF',
+                icon: LucideIcons.fileText,
+                title: l10n.actionExportPdf,
+                subtitle: isTelugu
+                    ? 'ప్రింట్ చేయదగిన లెడ్జర్ & నగదు నివేదిక'
+                    : 'Printable ledger & cash report',
+                accent: p.danger,
+                accentSoft: p.dangerSoft,
+                isBusy: busyExportKey == 'pdf',
+                onTap: onExportPdf,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _SecondaryReportCard(
+                      formatTag: 'CSV',
+                      icon: LucideIcons.fileSpreadsheet,
+                      title: l10n.actionExportCsv,
+                      subtitle: isTelugu
+                          ? 'స్ప్రెడ్‌షీట్ ఫైల్'
+                          : 'Excel & Sheets',
+                      accent: p.paid,
+                      accentSoft: p.paidSoft,
+                      isBusy: busyExportKey == 'csv',
+                      onTap: onExportCsv,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _SecondaryReportCard(
+                      formatTag: 'JSON',
+                      icon: LucideIcons.download,
+                      title: l10n.actionMyData,
+                      subtitle: isTelugu
+                          ? 'పూర్తి బ్యాకప్'
+                          : 'Full route backup',
+                      accent: p.accent,
+                      accentSoft: p.accentSoft,
+                      isBusy: busyExportKey == 'backup',
+                      onTap: onExportBackup,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+              _SectionLabel(
+                label: isTelugu ? 'రూట్ నిర్వహణ' : 'Route tools',
+              ),
+              const SizedBox(height: 8),
+
+              // 5. Compact Route Controls Card
+              FinRouteGroupedCard(
+                dividerIndent: 64,
+                children: [
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.calendarDays,
+                    title: isTelugu
+                        ? 'వారం 1 తేదీని మార్చండి'
+                        : 'Edit Week 1 date',
+                    subtitle: isTelugu
+                        ? 'అన్ని వారపు తేదీలను +7 రోజులతో అప్‌డేట్ చేస్తుంది'
+                        : 'Recalculate all weekly dates by +7 days',
+                    accent: p.waiting,
+                    accentSoft: p.waitingSoft,
+                    onTap: onOpenEditWeekOneDate,
+                  ),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.refreshCw,
+                    title: l10n.actionArchiveRenew,
+                    subtitle: isTelugu
+                        ? 'చెల్లించిన లోన్లను ఒకేసారి ఆర్కైవ్ లేదా పునరుద్ధరించండి'
+                        : 'Batch archive or renew paid-off borrowers',
+                    accent: p.violet,
+                    accentSoft: p.villageTint,
+                    onTap: onOpenBatchArchive,
+                  ),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.calendarMinus,
+                    title: l10n.actionDeleteWeek,
+                    subtitle: isTelugu
+                        ? 'చివరి వారపు కాలమ్‌ను తొలగించండి'
+                        : 'Remove the most recent week column',
+                    accent: p.danger,
+                    accentSoft: p.dangerSoft,
+                    destructiveTitle: true,
+                    onTap: onDeleteLatestWeek,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+              _SectionLabel(
+                label: isTelugu
+                    ? 'ప్రాధాన్యతలు & ఖాతా'
+                    : 'Preferences & account',
+              ),
+              const SizedBox(height: 8),
+
+              // 6. Unified Preferences & Account Card
+              FinRouteGroupedCard(
+                dividerIndent: 64,
+                children: [
+                  _InlineThemeRow(isTelugu: isTelugu),
+                  _InlineSurfaceStyleRow(isTelugu: isTelugu),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.store,
+                    title: l10n.actionLenderDetails,
+                    subtitle: isTelugu
+                        ? 'వ్యాపారం పేరు, ఆపరేటర్ & వసూలు రోజు'
+                        : 'Business name, operator & collection day',
+                    accent: p.accent,
+                    accentSoft: p.accentSoft,
+                    onTap: onOpenLenderProfile,
+                  ),
+                  _ExecutiveRowTile(
+                    icon: LucideIcons.bookOpen,
+                    title: l10n.actionGuide,
+                    subtitle: isTelugu
+                        ? 'త్వరిత గైడ్ & స్వైప్ షార్ట్‌కట్‌లు'
+                        : 'Quick walkthrough & gesture shortcuts',
+                    accent: p.violet,
+                    accentSoft: p.villageTint,
+                    onTap: onOpenGuide,
+                  ),
+                  if (onChangePassword != null)
+                    _ExecutiveRowTile(
+                      icon: LucideIcons.keyRound,
+                      title: l10n.actionPassword,
+                      subtitle: isTelugu
+                          ? 'మీ లాగిన్ పాస్‌వర్డ్‌ను మార్చండి'
+                          : 'Update operator sign-in password',
+                      accent: p.waiting,
+                      accentSoft: p.waitingSoft,
+                      onTap: onChangePassword!,
+                    ),
+                  if (kDebugMode)
+                    _ExecutiveRowTile(
+                      icon: LucideIcons.palette,
+                      title: l10n.debugWidgetGallery,
+                      subtitle: 'Component & theme showcase',
+                      accent: p.accent,
+                      accentSoft: p.accentSoft,
+                      onTap: () =>
+                          unawaited(context.push(AppRoutes.debugGallery)),
+                    ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+              // 7. Clean Subtle Crimson Sign-Out Capsule
+              FinRoutePressScale(
+                child: Material(
+                  color: p.dangerSoft,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadii.card,
+                    side: BorderSide(color: p.dangerBorder),
+                  ),
+                  child: InkWell(
+                    onTap: onSignOut,
+                    borderRadius: AppRadii.card,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(LucideIcons.logOut, size: 16, color: p.danger),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10n.navLogout,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: p.danger,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // 2. Open-Canvas Circular Quick Actions (Revolut / Wise / Apple Pay signature)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _QuickCircleAction(
-                    icon: LucideIcons.userPlus,
-                    label: isTelugu ? 'కస్టమర్' : 'Customer',
-                    accent: p.accent,
-                    bg: p.accentSoft,
-                    onTap: onOpenAddCustomer,
-                  ),
-                ),
-                Expanded(
-                  child: _QuickCircleAction(
-                    icon: LucideIcons.mapPinPlus,
-                    label: isTelugu ? 'గ్రామం' : 'Village',
-                    accent: p.violet,
-                    bg: p.villageTint,
-                    onTap: onOpenAddVillage,
-                  ),
-                ),
-                Expanded(
-                  child: _QuickCircleAction(
-                    icon: LucideIcons.calendarPlus,
-                    label: l10n.actionAddWeek,
-                    accent: p.paid,
-                    bg: p.paidSoft,
-                    onTap: onOpenAddWeek,
-                  ),
-                ),
-                Expanded(
-                  child: _QuickCircleAction(
-                    icon: LucideIcons.refreshCw,
-                    label: l10n.actionSyncNow,
-                    accent: p.waiting,
-                    bg: p.waitingSoft,
-                    onTap: onRefreshCloud,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-          _SectionLabel(
-            label: isTelugu ? 'రికార్డులు & ఆడిట్' : 'Records & audit',
-          ),
-          const SizedBox(height: 7),
-
-          // 3. Executive Ledger Statements Card (2-line hierarchy + live badges)
-          BlocBuilder<SyncCubit, SyncStatusSnapshot>(
-            builder: (context, sync) {
-              final hasSyncIssue = sync.failedCount > 0 || sync.authBlocked;
-              final syncPending = sync.pendingCount > 0;
-              return FinRouteGroupedCard(
-                dividerIndent: 64,
-                children: [
-                  _ExecutiveRowTile(
-                    icon: LucideIcons.archive,
-                    title: l10n.navArchive,
-                    subtitle: isTelugu
-                        ? 'ముగిసిన, పునరుద్ధరించిన & తొలగించిన లోన్లు'
-                        : 'Completed, renewed & deleted loans',
-                    accent: p.violet,
-                    accentSoft: p.villageTint,
-                    pillText: archiveCount > 0 ? '$archiveCount' : null,
-                    onTap: () => unawaited(context.push(AppRoutes.archive)),
-                  ),
-                  _ExecutiveRowTile(
-                    icon: LucideIcons.calendarRange,
-                    title: l10n.actionPeriods,
-                    subtitle: isTelugu
-                        ? '4 నెలల సైకిల్స్, నగదు పుస్తకం & సవరణలు'
-                        : '4-month cycles, cash book & locks',
-                    accent: p.accent,
-                    accentSoft: p.accentSoft,
-                    pillText: periodCount > 0 ? '$periodCount' : null,
-                    onTap: () => unawaited(context.push(AppRoutes.periods)),
-                  ),
-                  _ExecutiveRowTile(
-                    icon: LucideIcons.history,
-                    title: l10n.actionHistory,
-                    subtitle: isTelugu
-                        ? 'మార్పులు & చెల్లింపుల లైవ్ ఆడిట్ ట్రైల్'
-                        : 'Live audit trail of edits & payments',
-                    accent: p.paid,
-                    accentSoft: p.paidSoft,
-                    onTap: () => unawaited(context.push(AppRoutes.history)),
-                  ),
-                  _ExecutiveRowTile(
-                    icon: LucideIcons.cloud,
-                    title: isTelugu
-                        ? 'సింక్ & ఆఫ్‌లైన్ క్యూ'
-                        : 'Sync & offline queue',
-                    subtitle: hasSyncIssue
-                        ? (isTelugu
-                              ? 'సమస్యను పరిశీలించి మళ్ళీ ప్రయత్నించండి'
-                              : 'Action required to finish syncing')
-                        : (syncPending
-                              ? (isTelugu
-                                    ? '${sync.pendingCount} మార్పులు అప్‌లోడ్ కావాల్సి ఉంది'
-                                    : '${sync.pendingCount} pending cloud updates')
-                              : (isTelugu
-                                    ? 'అన్ని మార్పులు సేవ్ అయ్యాయి'
-                                    : 'All changes saved to cloud')),
-                    accent: hasSyncIssue
-                        ? p.danger
-                        : (syncPending ? p.waiting : p.paid),
-                    accentSoft: hasSyncIssue
-                        ? p.dangerSoft
-                        : (syncPending ? p.waitingSoft : p.paidSoft),
-                    pillText: hasSyncIssue
-                        ? (isTelugu ? 'దోషం' : 'Issue')
-                        : (syncPending
-                              ? '${sync.pendingCount}'
-                              : (isTelugu ? 'సేవ్' : 'Synced')),
-                    pillColor: hasSyncIssue
-                        ? p.dangerDark
-                        : (syncPending ? p.waitingDark : p.paidDark),
-                    pillBg: hasSyncIssue
-                        ? p.dangerSoft
-                        : (syncPending ? p.waitingSoft : p.paidSoft),
-                    onTap: onOpenSyncQueue,
-                  ),
-                ],
-              );
-            },
-          ),
-
-          const SizedBox(height: 20),
-          _SectionLabel(
-            label: isTelugu ? 'నివేదికలు & బ్యాకప్' : 'Reports & exports',
-          ),
-          const SizedBox(height: 8),
-
-          // 4. Asymmetric Editorial 1 + 2 Reports Deck (Featured PDF + CSV/JSON)
-          _FeaturedReportCard(
-            formatTag: 'PDF',
-            icon: LucideIcons.fileText,
-            title: l10n.actionExportPdf,
-            subtitle: isTelugu
-                ? 'ప్రింట్ చేయదగిన లెడ్జర్ & నగదు నివేదిక'
-                : 'Printable ledger & cash report',
-            accent: p.danger,
-            accentSoft: p.dangerSoft,
-            isBusy: busyExportKey == 'pdf',
-            onTap: onExportPdf,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _SecondaryReportCard(
-                  formatTag: 'CSV',
-                  icon: LucideIcons.fileSpreadsheet,
-                  title: l10n.actionExportCsv,
-                  subtitle: isTelugu ? 'స్ప్రెడ్‌షీట్ ఫైల్' : 'Excel & Sheets',
-                  accent: p.paid,
-                  accentSoft: p.paidSoft,
-                  isBusy: busyExportKey == 'csv',
-                  onTap: onExportCsv,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SecondaryReportCard(
-                  formatTag: 'JSON',
-                  icon: LucideIcons.download,
-                  title: l10n.actionMyData,
-                  subtitle: isTelugu ? 'పూర్తి బ్యాకప్' : 'Full route backup',
-                  accent: p.accent,
-                  accentSoft: p.accentSoft,
-                  isBusy: busyExportKey == 'backup',
-                  onTap: onExportBackup,
+              const SizedBox(height: 14),
+              Center(
+                child: Text(
+                  l10n.appTitle,
+                  style: textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
+                    color: p.slateMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 20),
-          _SectionLabel(
-            label: isTelugu ? 'రూట్ నిర్వహణ' : 'Route tools',
-          ),
-          const SizedBox(height: 8),
-
-          // 5. Compact Route Controls Card
-          FinRouteGroupedCard(
-            dividerIndent: 64,
-            children: [
-              _ExecutiveRowTile(
-                icon: LucideIcons.calendarDays,
-                title: isTelugu ? 'వారం 1 తేదీని మార్చండి' : 'Edit Week 1 date',
-                subtitle: isTelugu
-                    ? 'అన్ని వారపు తేదీలను +7 రోజులతో అప్‌డేట్ చేస్తుంది'
-                    : 'Recalculate all weekly dates by +7 days',
-                accent: p.waiting,
-                accentSoft: p.waitingSoft,
-                onTap: onOpenEditWeekOneDate,
-              ),
-              _ExecutiveRowTile(
-                icon: LucideIcons.refreshCw,
-                title: l10n.actionArchiveRenew,
-                subtitle: isTelugu
-                    ? 'చెల్లించిన లోన్లను ఒకేసారి ఆర్కైవ్ లేదా పునరుద్ధరించండి'
-                    : 'Batch archive or renew paid-off borrowers',
-                accent: p.violet,
-                accentSoft: p.villageTint,
-                onTap: onOpenBatchArchive,
-              ),
-              _ExecutiveRowTile(
-                icon: LucideIcons.calendarMinus,
-                title: l10n.actionDeleteWeek,
-                subtitle: isTelugu
-                    ? 'చివరి వారపు కాలమ్‌ను తొలగించండి'
-                    : 'Remove the most recent week column',
-                accent: p.danger,
-                accentSoft: p.dangerSoft,
-                destructiveTitle: true,
-                onTap: onDeleteLatestWeek,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-          _SectionLabel(
-            label: isTelugu ? 'ప్రాధాన్యతలు & ఖాతా' : 'Preferences & account',
-          ),
-          const SizedBox(height: 8),
-
-          // 6. Unified Preferences & Account Card
-          FinRouteGroupedCard(
-            dividerIndent: 64,
-            children: [
-              _InlineThemeRow(isTelugu: isTelugu),
-              _InlineSurfaceStyleRow(isTelugu: isTelugu),
-              _ExecutiveRowTile(
-                icon: LucideIcons.store,
-                title: l10n.actionLenderDetails,
-                subtitle: isTelugu
-                    ? 'వ్యాపారం పేరు, ఆపరేటర్ & వసూలు రోజు'
-                    : 'Business name, operator & collection day',
-                accent: p.accent,
-                accentSoft: p.accentSoft,
-                onTap: onOpenLenderProfile,
-              ),
-              _ExecutiveRowTile(
-                icon: LucideIcons.bookOpen,
-                title: l10n.actionGuide,
-                subtitle: isTelugu
-                    ? 'త్వరిత గైడ్ & స్వైప్ షార్ట్‌కట్‌లు'
-                    : 'Quick walkthrough & gesture shortcuts',
-                accent: p.violet,
-                accentSoft: p.villageTint,
-                onTap: onOpenGuide,
-              ),
-              if (onChangePassword != null)
-                _ExecutiveRowTile(
-                  icon: LucideIcons.keyRound,
-                  title: l10n.actionPassword,
-                  subtitle: isTelugu
-                      ? 'మీ లాగిన్ పాస్‌వర్డ్‌ను మార్చండి'
-                      : 'Update operator sign-in password',
-                  accent: p.waiting,
-                  accentSoft: p.waitingSoft,
-                  onTap: onChangePassword!,
-                ),
-              if (kDebugMode)
-                _ExecutiveRowTile(
-                  icon: LucideIcons.palette,
-                  title: l10n.debugWidgetGallery,
-                  subtitle: 'Component & theme showcase',
-                  accent: p.accent,
-                  accentSoft: p.accentSoft,
-                  onTap: () => unawaited(context.push(AppRoutes.debugGallery)),
-                ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-          // 7. Clean Subtle Crimson Sign-Out Capsule
-          FinRoutePressScale(
-            child: Material(
-              color: p.dangerSoft,
-              shape: RoundedRectangleBorder(
-                borderRadius: AppRadii.card,
-                side: BorderSide(color: p.dangerBorder),
-              ),
-              child: InkWell(
-                onTap: onSignOut,
-                borderRadius: AppRadii.card,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(LucideIcons.logOut, size: 16, color: p.danger),
-                      const SizedBox(width: 8),
-                      Text(
-                        l10n.navLogout,
-                        style: textTheme.labelLarge?.copyWith(
-                          color: p.danger,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: Text(
-              l10n.appTitle,
-              style: textTheme.labelSmall?.copyWith(
-                fontSize: 11,
-                color: p.slateMuted,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1568,30 +1576,47 @@ class _QuickCircleAction extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: p.isGlass ? p.glassSurface : p.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: p.isGlass ? p.glassBorder : p.rule,
-                    width: p.isGlass ? 1.35 : 1.0,
-                  ),
-                  boxShadow: p.cardShadow,
-                ),
-                child: Center(
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: bg,
-                      shape: BoxShape.circle,
+              if (p.isGlass)
+                FinRouteGlassPill(
+                  borderRadius: BorderRadius.circular(999),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: bg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, size: 17, color: accent),
+                      ),
                     ),
-                    child: Icon(icon, size: 17, color: accent),
+                  ),
+                )
+              else
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: p.rule),
+                    boxShadow: p.cardShadow,
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: bg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 17, color: accent),
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 5),
               Text(
                 label,
@@ -2107,7 +2132,7 @@ class _InlineSurfaceStyleRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   isGlass
-                      ? (isTelugu ? 'గ్లాస్ శైలి' : 'Frosted')
+                      ? (isTelugu ? 'లిక్విడ్ గ్లాస్' : 'Liquid Glass')
                       : (isTelugu ? 'సాధారణ' : 'Classic'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

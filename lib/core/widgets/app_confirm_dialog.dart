@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
@@ -117,7 +115,7 @@ Future<bool> showAppConfirmDialog({
 
       if (!reduceMotion) {
         glassDialog = BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          filter: finRouteGlassFilter(sigma: 20),
           child: glassDialog,
         );
       }

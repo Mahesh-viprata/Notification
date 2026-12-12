@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/l10n/locale_cubit.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
@@ -181,9 +179,10 @@ Future<T?> showAppBottomSheet<T>({
               foregroundPainter: LiquidGlassOpticalPainter(
                 borderRadius: sheetRadius,
                 isDark: p.isDark,
-                strokeWidth: 1.5,
-                rimOpacity: 1.1,
-                glossOpacity: 0.85,
+                strokeWidth: 1.6,
+                rimOpacity: 1.15,
+                glossOpacity: 0.95,
+                causticOpacity: 0.65,
               ),
               child: sheetColumn,
             ),
@@ -191,7 +190,7 @@ Future<T?> showAppBottomSheet<T>({
 
           if (!reduceMotion) {
             glassContainer = BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              filter: finRouteGlassFilter(sigma: 20),
               child: glassContainer,
             );
           }

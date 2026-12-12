@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
@@ -149,6 +148,45 @@ class ThemeModeButton extends StatelessWidget {
     final p = context.palette;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
+    if (p.isGlass) {
+      return Tooltip(
+        message: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+        child: FinRouteGlassPill(
+          borderRadius: BorderRadius.circular(999),
+          elevated: false,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                unawaited(HapticFeedback.selectionClick());
+                unawaited(cubit!.toggle());
+              },
+              child: SizedBox(
+                width: 32,
+                height: 32,
+                child: AnimatedSwitcher(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240),
+                  transitionBuilder: (child, anim) => RotationTransition(
+                    turns: Tween<double>(begin: 0.78, end: 1).animate(anim),
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
+                  child: Icon(
+                    isDark ? LucideIcons.sun : LucideIcons.moon,
+                    key: ValueKey<bool>(isDark),
+                    size: 15.5,
+                    color: isDark ? AppColors.champagneLight : p.accent,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Tooltip(
       message: isDark ? 'Switch to light theme' : 'Switch to dark theme',
       child: Material(
@@ -234,25 +272,109 @@ class FloatingGlassDock extends StatelessWidget {
       ],
     );
 
+    final glassDockContent = DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.dockBackground,
+        borderRadius: dockRadius,
+      ),
+      child: CustomPaint(
+        foregroundPainter: LiquidGlassOpticalPainter(
+          borderRadius: dockRadius,
+          isDark: p.isDark,
+          strokeWidth: 1.6,
+          rimOpacity: 1.2,
+          glossOpacity: 1.25,
+          causticOpacity: 1.15,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slotWidth = items.isEmpty
+                  ? 0.0
+                  : constraints.maxWidth / items.length;
+              final lensRadius = BorderRadius.circular(26);
+              final clampedIndex = selectedIndex.clamp(
+                0,
+                math.max(0, items.length - 1),
+              );
+              return Stack(
+                children: [
+                  // Signature Apple iOS 26 sliding 3D convex Liquid Glass
+                  // lens droplet gliding across tabs
+                  if (slotWidth > 0)
+                    AnimatedPositioned(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      left: clampedIndex * slotWidth + 1.5,
+                      top: 0,
+                      bottom: 0,
+                      width: math.max(0, slotWidth - 3),
+                      child: RepaintBoundary(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: const [0.0, 0.48, 1.0],
+                                colors: p.isDark
+                                    ? [
+                                        Colors.white.withValues(alpha: 0.30),
+                                        Colors.white.withValues(alpha: 0.14),
+                                        Colors.white.withValues(alpha: 0.20),
+                                      ]
+                                    : [
+                                        Colors.white.withValues(alpha: 0.96),
+                                        Colors.white.withValues(alpha: 0.66),
+                                        Colors.white.withValues(alpha: 0.84),
+                                      ],
+                              ),
+                              borderRadius: lensRadius,
+                              border: Border.all(
+                                color: Colors.white.withValues(
+                                  alpha: p.isDark ? 0.44 : 0.98,
+                                ),
+                                width: 1.25,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: p.isDark
+                                      ? const Color(0x38000000)
+                                      : const Color(0x140F172A),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  row,
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
     final innerDock = p.isGlass
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              color: p.dockBackground,
-              borderRadius: dockRadius,
-            ),
-            child: CustomPaint(
-              foregroundPainter: LiquidGlassOpticalPainter(
-                borderRadius: dockRadius,
-                isDark: p.isDark,
-                strokeWidth: 1.5,
-                rimOpacity: 1.15,
-                glossOpacity: 1.2,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                child: row,
-              ),
-            ),
+        ? Stack(
+            fit: StackFit.expand,
+            children: [
+              if (!reduceMotion)
+                Positioned.fill(
+                  child: BackdropFilter(
+                    filter: finRouteGlassFilter(),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              glassDockContent,
+            ],
           )
         : Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
@@ -264,34 +386,29 @@ class FloatingGlassDock extends StatelessWidget {
             child: row,
           );
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        child: Container(
-          height: p.isGlass ? 64 : 62,
-          decoration: BoxDecoration(
-            borderRadius: dockRadius,
-            boxShadow: [
-              BoxShadow(
-                color: p.isDark
-                    ? const Color(0x66000000)
-                    : (p.isGlass
-                          ? const Color(0x2B0F2B6B)
-                          : const Color(0x1C0B1120)),
-                blurRadius: p.isGlass ? 28 : 24,
-                offset: p.isGlass ? Offset.zero : const Offset(0, 10),
-                blurStyle: p.isGlass ? BlurStyle.outer : BlurStyle.normal,
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: dockRadius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: p.isGlass ? 30 : 20,
-                sigmaY: p.isGlass ? 30 : 20,
-              ),
+    return RepaintBoundary(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          child: Container(
+            height: p.isGlass ? 64 : 62,
+            decoration: BoxDecoration(
+              borderRadius: dockRadius,
+              boxShadow: [
+                BoxShadow(
+                  color: p.isDark
+                      ? const Color(0x52000000)
+                      : (p.isGlass
+                            ? const Color(0x180F172A)
+                            : const Color(0x1C0B1120)),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: dockRadius,
               child: innerDock,
             ),
           ),
@@ -327,45 +444,13 @@ class _GlassDockTab extends StatelessWidget {
     final BoxDecoration pillDecoration;
 
     if (p.isGlass) {
-      activeFg = p.isDark ? const Color(0xFF93C5FD) : AppColors.royalIndigo;
+      // Active capsule is rendered by the sliding 3D Liquid Glass lens droplet
+      // in FloatingGlassDock so icons glide cleanly inside the glass bubble.
+      activeFg = p.isDark ? Colors.white : AppColors.royalIndigo;
       inactiveFg = p.isDark
-          ? Colors.white.withValues(alpha: 0.72)
-          : const Color(0xFF283A57);
-      pillDecoration = BoxDecoration(
-        gradient: selected
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: p.isDark
-                    ? [
-                        Colors.white.withValues(alpha: 0.24),
-                        Colors.white.withValues(alpha: 0.09),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.86),
-                        Colors.white.withValues(alpha: 0.54),
-                      ],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(26),
-        border: selected
-            ? Border.all(
-                color: Colors.white.withValues(alpha: p.isDark ? 0.48 : 0.96),
-                width: 1.2,
-              )
-            : null,
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: p.isDark
-                      ? const Color(0x4060A5FA)
-                      : const Color(0x261D4ED8),
-                  blurRadius: 14,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
-      );
+          ? Colors.white.withValues(alpha: 0.66)
+          : const Color(0xFF28354B);
+      pillDecoration = const BoxDecoration();
     } else {
       activeFg = Colors.white;
       inactiveFg = p.slate;
@@ -470,211 +555,222 @@ class WeeklyCollectionTrendCard extends StatelessWidget {
     final delta = latest - previous;
     final deltaPositive = delta >= 0;
 
-    return FinRouteGlassSurface(
-      shadows: p.cardShadow,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: p.accentSoft,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: p.accent.withValues(alpha: p.isDark ? 0.25 : 0.16),
-                    ),
-                  ),
-                  child: Icon(
-                    LucideIcons.chartSpline,
-                    size: 15,
-                    color: p.accent,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+    return RepaintBoundary(
+      child: FinRouteGlassSurface(
+        shadows: p.cardShadow,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: p.accentSoft,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: p.accent.withValues(
+                          alpha: p.isDark ? 0.25 : 0.16,
                         ),
                       ),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: p.slateMuted,
-                          fontWeight: FontWeight.w500,
+                    ),
+                    child: Icon(
+                      LucideIcons.chartSpline,
+                      size: 15,
+                      color: p.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: p.slateMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: deltaPositive ? p.paidSoft : p.waitingSoft,
+                      borderRadius: AppRadii.badge,
+                      border: Border.all(
+                        color: deltaPositive ? p.paidBorder : p.waitingBorder,
+                      ),
+                    ),
+                    child: Text(
+                      '${deltaPositive ? '+' : ''}${CurrencyFormatter.formatInr(delta)}',
+                      style: AppTypography.amount(
+                        context,
+                        fontSize: 11,
+                        color: deltaPositive ? p.paidDark : p.waitingDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 100,
+                child: LineChart(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 350),
+                  LineChartData(
+                    minY: 0,
+                    maxY: topY,
+                    gridData: FlGridData(
+                      drawVerticalLine: false,
+                      horizontalInterval: yStep,
+                      getDrawingHorizontalLine: (_) => FlLine(
+                        color: p.rule,
+                        strokeWidth: 1,
+                        dashArray: const [3, 4],
+                      ),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 42,
+                          interval: yStep,
+                          getTitlesWidget: (val, meta) {
+                            if (val > topY * 0.96 && val < topY) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Text(
+                                _formatCompactAxisInr(val),
+                                textAlign: TextAlign.right,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 9.5,
+                                      color: p.slateMuted,
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          interval: 1,
+                          getTitlesWidget: (val, meta) {
+                            final idx = val.round();
+                            if (idx < 0 || idx >= visible.length) {
+                              return const SizedBox.shrink();
+                            }
+                            final raw = visible[idx].label;
+                            final short = raw.replaceFirst(
+                              RegExp('^Week ', caseSensitive: false),
+                              'W',
+                            );
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                short,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 10,
+                                      color: p.slateMuted,
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    lineTouchData: LineTouchData(
+                      touchTooltipData: LineTouchTooltipData(
+                        getTooltipColor: (_) => AppColors.vaultDark,
+                        tooltipBorderRadius: BorderRadius.circular(10),
+                        getTooltipItems: (touchedSpots) => touchedSpots.map((
+                          s,
+                        ) {
+                          final w = visible[s.spotIndex];
+                          return LineTooltipItem(
+                            '${w.label}\n${CurrencyFormatter.formatInr(w.collections)}',
+                            const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: spots,
+                        isCurved: true,
+                        curveSmoothness: 0.32,
+                        barWidth: 2.8,
+                        isStrokeCapRound: true,
+                        gradient: const LinearGradient(
+                          colors: [
+                            AppColors.royalIndigo,
+                            AppColors.auroraCyan,
+                            AppColors.paidBright,
+                          ],
+                        ),
+                        dotData: FlDotData(
+                          getDotPainter: (spot, pct, bar, idx) =>
+                              FlDotCirclePainter(
+                                radius: idx == visible.length - 1 ? 4.5 : 3,
+                                color: idx == visible.length - 1
+                                    ? AppColors.paidBright
+                                    : AppColors.auroraCyan,
+                                strokeWidth: 2,
+                                strokeColor: p.surface,
+                              ),
+                        ),
+                        belowBarData: BarAreaData(
+                          show: true,
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              p.accent.withValues(
+                                alpha: p.isDark ? 0.26 : 0.16,
+                              ),
+                              p.paid.withValues(alpha: 0.01),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: deltaPositive ? p.paidSoft : p.waitingSoft,
-                    borderRadius: AppRadii.badge,
-                    border: Border.all(
-                      color: deltaPositive ? p.paidBorder : p.waitingBorder,
-                    ),
-                  ),
-                  child: Text(
-                    '${deltaPositive ? '+' : ''}${CurrencyFormatter.formatInr(delta)}',
-                    style: AppTypography.amount(
-                      context,
-                      fontSize: 11,
-                      color: deltaPositive ? p.paidDark : p.waitingDark,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 100,
-              child: LineChart(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 350),
-                LineChartData(
-                  minY: 0,
-                  maxY: topY,
-                  gridData: FlGridData(
-                    drawVerticalLine: false,
-                    horizontalInterval: yStep,
-                    getDrawingHorizontalLine: (_) => FlLine(
-                      color: p.rule,
-                      strokeWidth: 1,
-                      dashArray: const [3, 4],
-                    ),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(),
-                    rightTitles: const AxisTitles(),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 42,
-                        interval: yStep,
-                        getTitlesWidget: (val, meta) {
-                          if (val > topY * 0.96 && val < topY) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Text(
-                              _formatCompactAxisInr(val),
-                              textAlign: TextAlign.right,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    fontSize: 9.5,
-                                    color: p.slateMuted,
-                                  ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        interval: 1,
-                        getTitlesWidget: (val, meta) {
-                          final idx = val.round();
-                          if (idx < 0 || idx >= visible.length) {
-                            return const SizedBox.shrink();
-                          }
-                          final raw = visible[idx].label;
-                          final short = raw.replaceFirst(
-                            RegExp('^Week ', caseSensitive: false),
-                            'W',
-                          );
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Text(
-                              short,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(fontSize: 10, color: p.slateMuted),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  lineTouchData: LineTouchData(
-                    touchTooltipData: LineTouchTooltipData(
-                      getTooltipColor: (_) => AppColors.vaultDark,
-                      tooltipBorderRadius: BorderRadius.circular(10),
-                      getTooltipItems: (touchedSpots) => touchedSpots.map((s) {
-                        final w = visible[s.spotIndex];
-                        return LineTooltipItem(
-                          '${w.label}\n${CurrencyFormatter.formatInr(w.collections)}',
-                          const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: spots,
-                      isCurved: true,
-                      curveSmoothness: 0.32,
-                      barWidth: 2.8,
-                      isStrokeCapRound: true,
-                      gradient: const LinearGradient(
-                        colors: [
-                          AppColors.royalIndigo,
-                          AppColors.auroraCyan,
-                          AppColors.paidBright,
-                        ],
-                      ),
-                      dotData: FlDotData(
-                        getDotPainter: (spot, pct, bar, idx) =>
-                            FlDotCirclePainter(
-                              radius: idx == visible.length - 1 ? 4.5 : 3,
-                              color: idx == visible.length - 1
-                                  ? AppColors.paidBright
-                                  : AppColors.auroraCyan,
-                              strokeWidth: 2,
-                              strokeColor: p.surface,
-                            ),
-                      ),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            p.accent.withValues(alpha: p.isDark ? 0.26 : 0.16),
-                            p.paid.withValues(alpha: 0.01),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -710,168 +806,176 @@ class CashFlowOverviewChart extends StatelessWidget {
     final topY = maxVal <= 0 ? 1000.0 : maxVal * 1.2;
     final yStep = topY / 2;
 
-    return FinRouteGlassSurface(
-      shadows: p.cardShadow,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: p.accentSoft,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    LucideIcons.chartColumn,
-                    size: 14,
-                    color: p.accent,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+    return RepaintBoundary(
+      child: FinRouteGlassSurface(
+        shadows: p.cardShadow,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: p.accentSoft,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      LucideIcons.chartColumn,
+                      size: 14,
+                      color: p.accent,
                     ),
                   ),
-                ),
-                _LegendDot(color: p.paid, label: inflowLabel),
-                const SizedBox(width: 10),
-                _LegendDot(color: p.waiting, label: outflowLabel),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 112,
-              child: BarChart(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 350),
-                BarChartData(
-                  maxY: topY,
-                  gridData: FlGridData(
-                    drawVerticalLine: false,
-                    horizontalInterval: yStep,
-                    getDrawingHorizontalLine: (_) => FlLine(
-                      color: p.rule,
-                      strokeWidth: 1,
-                      dashArray: const [3, 4],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  borderData: FlBorderData(show: false),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(),
-                    rightTitles: const AxisTitles(),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 42,
-                        interval: yStep,
-                        getTitlesWidget: (val, meta) {
-                          if (val > topY * 0.96 && val < topY) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Text(
-                              _formatCompactAxisInr(val),
-                              textAlign: TextAlign.right,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    fontSize: 9.5,
-                                    color: p.slateMuted,
-                                  ),
+                  _LegendDot(color: p.paid, label: inflowLabel),
+                  const SizedBox(width: 10),
+                  _LegendDot(color: p.waiting, label: outflowLabel),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 112,
+                child: BarChart(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 350),
+                  BarChartData(
+                    maxY: topY,
+                    gridData: FlGridData(
+                      drawVerticalLine: false,
+                      horizontalInterval: yStep,
+                      getDrawingHorizontalLine: (_) => FlLine(
+                        color: p.rule,
+                        strokeWidth: 1,
+                        dashArray: const [3, 4],
+                      ),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 42,
+                          interval: yStep,
+                          getTitlesWidget: (val, meta) {
+                            if (val > topY * 0.96 && val < topY) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Text(
+                                _formatCompactAxisInr(val),
+                                textAlign: TextAlign.right,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 9.5,
+                                      color: p.slateMuted,
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          getTitlesWidget: (val, meta) {
+                            final idx = val.round();
+                            if (idx < 0 || idx >= visible.length) {
+                              return const SizedBox.shrink();
+                            }
+                            final short = visible[idx].label.replaceFirst(
+                              RegExp('^Week ', caseSensitive: false),
+                              'W',
+                            );
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                short,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 10,
+                                      color: p.slateMuted,
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    barTouchData: BarTouchData(
+                      touchTooltipData: BarTouchTooltipData(
+                        getTooltipColor: (_) => AppColors.vaultDark,
+                        tooltipBorderRadius: BorderRadius.circular(10),
+                        getTooltipItem: (group, groupIdx, rod, rodIdx) {
+                          final w = visible[group.x];
+                          final isIn = rodIdx == 0;
+                          return BarTooltipItem(
+                            '${w.label} (${isIn ? inflowLabel : outflowLabel})\n${CurrencyFormatter.formatInr(rod.toY)}',
+                            const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           );
                         },
                       ),
                     ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        getTitlesWidget: (val, meta) {
-                          final idx = val.round();
-                          if (idx < 0 || idx >= visible.length) {
-                            return const SizedBox.shrink();
-                          }
-                          final short = visible[idx].label.replaceFirst(
-                            RegExp('^Week ', caseSensitive: false),
-                            'W',
-                          );
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Text(
-                              short,
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(fontSize: 10, color: p.slateMuted),
+                    barGroups: [
+                      for (var i = 0; i < visible.length; i++)
+                        BarChartGroupData(
+                          x: i,
+                          barsSpace: 4,
+                          barRods: [
+                            BarChartRodData(
+                              toY: visible[i].collections,
+                              width: 12,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(6),
+                              ),
+                              gradient: const LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  AppColors.paid,
+                                  AppColors.vaultEmerald,
+                                ],
+                              ),
                             ),
-                          );
-                        },
-                      ),
-                    ),
+                            BarChartRodData(
+                              toY:
+                                  visible[i].expenses +
+                                  visible[i].amountGiven +
+                                  visible[i].salaries,
+                              width: 12,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(6),
+                              ),
+                              color: p.waiting,
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (_) => AppColors.vaultDark,
-                      tooltipBorderRadius: BorderRadius.circular(10),
-                      getTooltipItem: (group, groupIdx, rod, rodIdx) {
-                        final w = visible[group.x];
-                        final isIn = rodIdx == 0;
-                        return BarTooltipItem(
-                          '${w.label} (${isIn ? inflowLabel : outflowLabel})\n${CurrencyFormatter.formatInr(rod.toY)}',
-                          const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  barGroups: [
-                    for (var i = 0; i < visible.length; i++)
-                      BarChartGroupData(
-                        x: i,
-                        barsSpace: 4,
-                        barRods: [
-                          BarChartRodData(
-                            toY: visible[i].collections,
-                            width: 12,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(6),
-                            ),
-                            gradient: const LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [AppColors.paid, AppColors.vaultEmerald],
-                            ),
-                          ),
-                          BarChartRodData(
-                            toY:
-                                visible[i].expenses +
-                                visible[i].amountGiven +
-                                visible[i].salaries,
-                            width: 12,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(6),
-                            ),
-                            color: p.waiting,
-                          ),
-                        ],
-                      ),
-                  ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
