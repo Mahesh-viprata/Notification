@@ -107,179 +107,204 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isTelugu = context.isTelugu;
+    final p = context.palette;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.periodsCloseCurrent)),
-      body: BlocBuilder<SyncCubit, SyncStatusSnapshot>(
-        builder: (context, sync) {
-          return BlocBuilder<LedgerCubit, LedgerState>(
-            builder: (context, state) {
-              if (_completedOutcome != null) {
-                return _buildSuccessView(context, _completedOutcome!);
-              }
+    return FinRouteGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
+        appBar: AppBar(
+          title: Text(l10n.periodsCloseCurrent),
+          flexibleSpace: p.isGlass
+              ? const FinRouteGlassAppBarBackground()
+              : null,
+        ),
+        body: BlocBuilder<SyncCubit, SyncStatusSnapshot>(
+          builder: (context, sync) {
+            return BlocBuilder<LedgerCubit, LedgerState>(
+              builder: (context, state) {
+                if (_completedOutcome != null) {
+                  return _buildSuccessView(context, _completedOutcome!);
+                }
 
-              if (!state.snapshot.periodsSupported) {
-                return AppEmptyState(
-                  icon: LucideIcons.calendarRange,
-                  title: isTelugu
-                      ? 'కాలాల అప్‌డేట్ అవసరం'
-                      : 'Periods update required',
-                  description: isTelugu
-                      ? 'ఈ డేటాబేస్‌కు 4 నెలల కాలాల అప్‌డేట్ ఇంకా వర్తింపజేయబడలేదు. మీ అడ్మినిస్ట్రేటర్‌ను అడగండి.'
-                      : 'Your database does not have the periods update yet. Ask your FinRoute administrator to apply tenant update 006.',
+                if (!state.snapshot.periodsSupported) {
+                  return AppEmptyState(
+                    icon: LucideIcons.calendarRange,
+                    title: isTelugu
+                        ? 'కాలాల అప్‌డేట్ అవసరం'
+                        : 'Periods update required',
+                    description: isTelugu
+                        ? 'ఈ డేటాబేస్‌కు 4 నెలల కాలాల అప్‌డేట్ ఇంకా వర్తింపజేయబడలేదు. మీ అడ్మినిస్ట్రేటర్‌ను అడగండి.'
+                        : 'Your database does not have the periods update yet. Ask your FinRoute administrator to apply tenant update 006.',
+                  );
+                }
+
+                final openWeeks = state.openWeeks;
+                if (openWeeks.isEmpty) {
+                  return AppEmptyState(
+                    icon: LucideIcons.calendar,
+                    title: isTelugu
+                        ? 'మూసివేయడానికి వారాలు లేవు'
+                        : 'No open weeks to close',
+                    description: l10n.quickCollectAddWeekFirst,
+                  );
+                }
+
+                final effectiveEndId =
+                    (_endWeekId != null &&
+                        openWeeks.any((w) => w.id == _endWeekId))
+                    ? _endWeekId!
+                    : openWeeks.last.id;
+
+                final report = PeriodCloseService.buildCloseReport(
+                  snapshot: state.snapshot,
+                  fullReconciliation: state.fullReconciliation,
+                  endWeekId: effectiveEndId,
                 );
-              }
 
-              final openWeeks = state.openWeeks;
-              if (openWeeks.isEmpty) {
-                return AppEmptyState(
-                  icon: LucideIcons.calendar,
-                  title: isTelugu
-                      ? 'మూసివేయడానికి వారాలు లేవు'
-                      : 'No open weeks to close',
-                  description: l10n.quickCollectAddWeekFirst,
-                );
-              }
+                final outflows =
+                    report.totalExpenses +
+                    report.totalGiven +
+                    report.totalSalaries;
+                final blockedByOutbox = sync.hasUnsent || sync.authBlocked;
 
-              final effectiveEndId =
-                  (_endWeekId != null &&
-                      openWeeks.any((w) => w.id == _endWeekId))
-                  ? _endWeekId!
-                  : openWeeks.last.id;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
+                  children: [
+                    Text(
+                      isTelugu
+                          ? 'సంఖ్యలను సరిచూసి కాలాన్ని మూసివేయండి. నివేదికలు ప్రైవేట్ స్టోరేజ్‌లో సేవ్ అయ్యి ఈ వారాలు లాక్ అవుతాయి.'
+                          : 'Check the figures, then close. Permanent PDF, CSV, and JSON reports are saved privately and these weeks become locked.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 14),
 
-              final report = PeriodCloseService.buildCloseReport(
-                snapshot: state.snapshot,
-                fullReconciliation: state.fullReconciliation,
-                endWeekId: effectiveEndId,
-              );
-
-              final outflows =
-                  report.totalExpenses +
-                  report.totalGiven +
-                  report.totalSalaries;
-              final blockedByOutbox = sync.hasUnsent || sync.authBlocked;
-
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
-                children: [
-                  Text(
-                    isTelugu
-                        ? 'సంఖ్యలను సరిచూసి కాలాన్ని మూసివేయండి. నివేదికలు ప్రైవేట్ స్టోరేజ్‌లో సేవ్ అయ్యి ఈ వారాలు లాక్ అవుతాయి.'
-                        : 'Check the figures, then close. Permanent PDF, CSV, and JSON reports are saved privately and these weeks become locked.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Outbox 0-pending gate
-                  if (blockedByOutbox) ...[
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.waitingSoft,
-                        borderRadius: AppRadii.card,
-                        border: Border.all(color: AppColors.waitingBorder),
+                    // Outbox 0-pending gate
+                    if (blockedByOutbox) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: p.waitingSoft,
+                          borderRadius: AppRadii.card,
+                          border: Border.all(color: p.waitingBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isTelugu
+                                  ? '${sync.pendingCount} మార్పులు ఇంకా సింక్ కాలేదు. ముందుగా సింక్ చేయండి.'
+                                  : '${sync.pendingCount} unsent change(s) must sync before closing this period.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: p.waitingDark,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(height: 10),
+                            FinRouteButton(
+                              label: isTelugu
+                                  ? 'ఇప్పుడే సింక్ చేయండి'
+                                  : 'Sync now & continue',
+                              icon: LucideIcons.refreshCw,
+                              compact: true,
+                              isLoading: sync.isSending,
+                              onPressed: () => unawaited(
+                                context.read<SyncCubit>().retryNow(),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isTelugu
-                                ? '${sync.pendingCount} మార్పులు ఇంకా సింక్ కాలేదు. ముందుగా సింక్ చేయండి.'
-                                : '${sync.pendingCount} unsent change(s) must sync before closing this period.',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: AppColors.waitingDark,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(height: 10),
-                          FinRouteButton(
-                            label: isTelugu
-                                ? 'ఇప్పుడే సింక్ చేయండి'
-                                : 'Sync now & continue',
-                            icon: LucideIcons.refreshCw,
-                            compact: true,
-                            isLoading: sync.isSending,
-                            onPressed: () =>
-                                unawaited(context.read<SyncCubit>().retryNow()),
-                          ),
+                      const SizedBox(height: 14),
+                    ],
+
+                    // Period end week selector
+                    FinRouteCard(
+                      child: FinRoutePickerField<String>(
+                        label: isTelugu
+                            ? 'ఈ కాలం చివరి వారం'
+                            : 'Last week of Period ${report.periodNo}',
+                        prefixIcon: LucideIcons.calendar,
+                        value: effectiveEndId,
+                        enabled: !_closing,
+                        searchHint: isTelugu
+                            ? 'వారం వెతకండి...'
+                            : 'Search week...',
+                        options: [
+                          for (var i = openWeeks.length - 1; i >= 0; i--)
+                            FinRoutePickerOption<String>(
+                              value: openWeeks[i].id,
+                              label: openWeeks[i].label,
+                              subtitle: openWeeks[i].date.isNotEmpty
+                                  ? openWeeks[i].date
+                                  : null,
+                              icon: LucideIcons.calendar,
+                            ),
                         ],
+                        onChanged: _closing
+                            ? null
+                            : (v) => setState(() => _endWeekId = v),
                       ),
                     ),
                     const SizedBox(height: 14),
-                  ],
 
-                  // Period end week selector
-                  FinRouteCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isTelugu
-                              ? 'ఈ కాలం చివరి వారం'
-                              : 'Last week of Period ${report.periodNo}',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          initialValue: effectiveEndId,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: AppColors.surfaceInput,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
+                    // Reconciled Totals Summary Card (Royal Aurora Hero + Adaptive Grid)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: context.palette.surface,
+                        borderRadius: AppRadii.hero,
+                        border: Border.all(color: context.palette.rule),
+                        boxShadow: context.palette.cardShadow,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: const BoxDecoration(
+                              gradient: AppColors.vaultGradient,
                             ),
-                            border: OutlineInputBorder(
-                              borderRadius: AppRadii.input,
-                            ),
-                          ),
-                          items: [
-                            for (final w in openWeeks)
-                              DropdownMenuItem(
-                                value: w.id,
-                                child: Text(
-                                  w.date.isNotEmpty
-                                      ? '${w.label} (${w.date})'
-                                      : w.label,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.cashNetClosing,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              color: AppColors.vaultMuted,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          CurrencyFormatter.formatInr(
+                                            report.closingCash,
+                                          ),
+                                          style: AppTypography.amount(
+                                            context,
+                                            fontSize: 22,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                          ],
-                          onChanged: _closing
-                              ? null
-                              : (v) => setState(() => _endWeekId = v),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Reconciled Totals Summary Card (Royal Aurora Hero + Adaptive Grid)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: context.palette.surface,
-                      borderRadius: AppRadii.hero,
-                      border: Border.all(color: context.palette.rule),
-                      boxShadow: context.palette.cardShadow,
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
-                            gradient: AppColors.vaultGradient,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      l10n.cashNetClosing,
+                                      l10n.kpiTotalCollections,
                                       style: Theme.of(context)
                                           .textTheme
                                           .labelSmall
@@ -288,257 +313,233 @@ class _ClosePeriodScreenState extends State<ClosePeriodScreen> {
                                           ),
                                     ),
                                     const SizedBox(height: 4),
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        CurrencyFormatter.formatInr(
-                                          report.closingCash,
-                                        ),
-                                        style: AppTypography.amount(
-                                          context,
-                                          fontSize: 22,
-                                          color: Colors.white,
-                                        ),
+                                    Text(
+                                      CurrencyFormatter.formatInr(
+                                        report.totalCollections,
+                                      ),
+                                      style: AppTypography.amount(
+                                        context,
+                                        color: AppColors.vaultEmerald,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    l10n.kpiTotalCollections,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(color: AppColors.vaultMuted),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    CurrencyFormatter.formatInr(
-                                      report.totalCollections,
-                                    ),
-                                    style: AppTypography.amount(
-                                      context,
-                                      color: AppColors.vaultEmerald,
+                              ],
+                            ),
+                          ),
+                          IntrinsicHeight(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _CloseStatCell(
+                                    label: isTelugu
+                                        ? 'ప్రారంభ నగదు'
+                                        : 'Opening cash',
+                                    value: CurrencyFormatter.formatInr(
+                                      report.openingCash,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        IntrinsicHeight(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _CloseStatCell(
-                                  label: isTelugu
-                                      ? 'ప్రారంభ నగదు'
-                                      : 'Opening cash',
-                                  value: CurrencyFormatter.formatInr(
-                                    report.openingCash,
+                                ),
+                                const VerticalDivider(width: 1),
+                                Expanded(
+                                  child: _CloseStatCell(
+                                    label: isTelugu
+                                        ? 'ఖర్చులు + లోన్లు + జీతాలు'
+                                        : 'Expenses + loans + salaries',
+                                    value: CurrencyFormatter.formatInr(
+                                      outflows,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const VerticalDivider(width: 1),
-                              Expanded(
-                                child: _CloseStatCell(
-                                  label: isTelugu
-                                      ? 'ఖర్చులు + లోన్లు + జీతాలు'
-                                      : 'Expenses + loans + salaries',
-                                  value: CurrencyFormatter.formatInr(outflows),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const Divider(height: 1),
-                        IntrinsicHeight(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _CloseStatCell(
-                                  label: isTelugu
-                                      ? 'రిపోర్టులో కస్టమర్లు'
-                                      : 'Customers in report',
-                                  value: '${report.rows.length}',
-                                ),
-                              ),
-                              const VerticalDivider(width: 1),
-                              Expanded(
-                                child: _CloseStatCell(
-                                  label: l10n.kpiBalanceDue,
-                                  value: CurrencyFormatter.formatInr(
-                                    report.totalOutstanding,
+                          const Divider(height: 1),
+                          IntrinsicHeight(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _CloseStatCell(
+                                    label: isTelugu
+                                        ? 'రిపోర్టులో కస్టమర్లు'
+                                        : 'Customers in report',
+                                    value: '${report.rows.length}',
                                   ),
-                                  color: AppColors.dangerDark,
                                 ),
-                              ),
-                            ],
+                                const VerticalDivider(width: 1),
+                                Expanded(
+                                  child: _CloseStatCell(
+                                    label: l10n.kpiBalanceDue,
+                                    value: CurrencyFormatter.formatInr(
+                                      report.totalOutstanding,
+                                    ),
+                                    color: AppColors.dangerDark,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Expandable customer preview
-                  FinRouteCard(
-                    padding: EdgeInsets.zero,
-                    child: ExpansionTile(
-                      shape: const Border(),
-                      title: Text(
-                        isTelugu
-                            ? 'కస్టమర్ల బ్యాలెన్స్ (${report.rows.length})'
-                            : 'Customer balances (${report.rows.length})',
-                        style: Theme.of(context).textTheme.titleSmall,
+                        ],
                       ),
-                      children: [
-                        const Divider(height: 1),
-                        for (final r in report.rows.take(25))
-                          ListTile(
-                            dense: true,
-                            title: Text(
-                              r.customer.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              l10n.closePeriodPaidThisPeriod(
-                                CurrencyFormatter.formatInr(r.paidInPeriod),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Expandable customer preview
+                    FinRouteCard(
+                      padding: EdgeInsets.zero,
+                      child: ExpansionTile(
+                        shape: const Border(),
+                        title: Text(
+                          isTelugu
+                              ? 'కస్టమర్ల బ్యాలెన్స్ (${report.rows.length})'
+                              : 'Customer balances (${report.rows.length})',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        children: [
+                          const Divider(height: 1),
+                          for (final r in report.rows.take(25))
+                            ListTile(
+                              dense: true,
+                              title: Text(
+                                r.customer.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                l10n.closePeriodPaidThisPeriod(
+                                  CurrencyFormatter.formatInr(r.paidInPeriod),
+                                ),
+                              ),
+                              trailing: Text(
+                                CurrencyFormatter.formatInr(r.balance),
+                                style: AppTypography.amount(
+                                  context,
+                                  fontSize: 13.5,
+                                  color: r.balance > 0
+                                      ? AppColors.dangerDark
+                                      : AppColors.paidDark,
+                                ),
                               ),
                             ),
-                            trailing: Text(
-                              CurrencyFormatter.formatInr(r.balance),
-                              style: AppTypography.amount(
-                                context,
-                                fontSize: 13.5,
-                                color: r.balance > 0
-                                    ? AppColors.dangerDark
-                                    : AppColors.paidDark,
+                          if (report.rows.length > 25)
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                l10n.closePeriodMoreCustomers(
+                                  report.rows.length - 25,
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    FinRouteCard(
+                      elevated: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FinRouteCheckboxRow(
+                            value: _includeCsv,
+                            onChanged: _closing
+                                ? null
+                                : (v) => setState(() => _includeCsv = v),
+                            label: Text(
+                              isTelugu
+                                  ? 'PDF & JSON తో పాటు Excel (CSV) ఫైల్ సేవ్ చేయండి'
+                                  : 'Save Excel spreadsheet (CSV) alongside PDF & JSON',
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
-                        if (report.rows.length > 25)
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(
-                              l10n.closePeriodMoreCustomers(
-                                report.rows.length - 25,
+                          const SizedBox(height: 10),
+                          FinRouteCheckboxRow(
+                            value: _checkedFigures,
+                            onChanged: _closing
+                                ? null
+                                : (v) => setState(() => _checkedFigures = v),
+                            label: Text(
+                              isTelugu
+                                  ? 'నేను పై సంఖ్యలను సరిచూశాను. ఈ కాలాన్ని మూసివేయడానికి సిద్ధంగా ఉన్నాను.'
+                                  : 'I have checked these figures and am ready to lock this period.',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: p.dangerSoft,
+                          borderRadius: AppRadii.input,
+                          border: Border.all(color: p.dangerBorder),
+                        ),
+                        child: Text(
+                          _errorMessage!,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: p.dangerDark,
                               ),
+                        ),
+                      ),
+                    ],
+
+                    if (_closing && _progressLabel != null) ...[
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _progressLabel!,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  FinRouteCard(
-                    elevated: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FinRouteCheckboxRow(
-                          value: _includeCsv,
-                          onChanged: _closing
-                              ? null
-                              : (v) => setState(() => _includeCsv = v),
-                          label: Text(
-                            isTelugu
-                                ? 'PDF & JSON తో పాటు Excel (CSV) ఫైల్ సేవ్ చేయండి'
-                                : 'Save Excel spreadsheet (CSV) alongside PDF & JSON',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        FinRouteCheckboxRow(
-                          value: _checkedFigures,
-                          onChanged: _closing
-                              ? null
-                              : (v) => setState(() => _checkedFigures = v),
-                          label: Text(
-                            isTelugu
-                                ? 'నేను పై సంఖ్యలను సరిచూశాను. ఈ కాలాన్ని మూసివేయడానికి సిద్ధంగా ఉన్నాను.'
-                                : 'I have checked these figures and am ready to lock this period.',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  if (_errorMessage != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.dangerSoft,
-                        borderRadius: AppRadii.input,
-                        border: Border.all(color: AppColors.dangerBorder),
+                        ],
                       ),
-                      child: Text(
-                        _errorMessage!,
+                    ],
+
+                    const SizedBox(height: AppSpacing.xl),
+                    if (!blockedByOutbox && !_checkedFigures && !_closing) ...[
+                      Text(
+                        l10n.closePeriodUnlockHint,
+                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.dangerDark,
+                          color: p.slate,
                         ),
                       ),
+                      const SizedBox(height: 8),
+                    ],
+                    FinRouteButton(
+                      label: isTelugu
+                          ? 'కాలం ${report.periodNo} మూసివేయండి'
+                          : 'Close Period ${report.periodNo}',
+                      icon: LucideIcons.lock,
+                      expand: true,
+                      isLoading: _closing,
+                      onPressed:
+                          (blockedByOutbox || !_checkedFigures || _closing)
+                          ? null
+                          : () => unawaited(
+                              _executeClose(context, state, report),
+                            ),
                     ),
                   ],
-
-                  if (_closing && _progressLabel != null) ...[
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _progressLabel!,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-
-                  const SizedBox(height: AppSpacing.xl),
-                  if (!blockedByOutbox && !_checkedFigures && !_closing) ...[
-                    Text(
-                      l10n.closePeriodUnlockHint,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.slate,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  FinRouteButton(
-                    label: isTelugu
-                        ? 'కాలం ${report.periodNo} మూసివేయండి'
-                        : 'Close Period ${report.periodNo}',
-                    icon: LucideIcons.lock,
-                    expand: true,
-                    isLoading: _closing,
-                    onPressed: (blockedByOutbox || !_checkedFigures || _closing)
-                        ? null
-                        : () => unawaited(
-                            _executeClose(context, state, report),
-                          ),
-                  ),
-                ],
-              );
-            },
-          );
-        },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

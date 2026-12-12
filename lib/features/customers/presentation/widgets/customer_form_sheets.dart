@@ -231,38 +231,23 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
           const SizedBox(height: AppSpacing.md),
 
           // Village selector
-          Text(
-            l10n.tableVillageName,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.inkSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 7),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedVillageRowId ?? '__top__',
-            isExpanded: true,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: context.palette.surfaceInput,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 13,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: AppRadii.input,
-                borderSide: const BorderSide(color: Color(0xFFDCE3EC)),
-              ),
-            ),
-            items: [
-              DropdownMenuItem<String>(
+          FinRoutePickerField<String>(
+            label: l10n.tableVillageName,
+            sheetTitle: l10n.tableVillageName,
+            prefixIcon: LucideIcons.mapPin,
+            value: _selectedVillageRowId ?? '__top__',
+            searchHint: isTelugu ? 'గ్రామం వెతకండి...' : 'Search village...',
+            options: [
+              FinRoutePickerOption<String>(
                 value: '__top__',
-                child: Text(l10n.quickCollectGeneral),
+                label: l10n.quickCollectGeneral,
+                icon: LucideIcons.layers,
               ),
               for (final v in villages)
-                DropdownMenuItem<String>(
+                FinRoutePickerOption<String>(
                   value: v.rowId,
-                  child: Text(v.name, overflow: TextOverflow.ellipsis),
+                  label: v.name,
+                  icon: LucideIcons.mapPin,
                 ),
             ],
             onChanged: (val) => setState(() => _selectedVillageRowId = val),
@@ -329,37 +314,18 @@ class _AddEditCustomerSheetState extends State<AddEditCustomerSheet> {
 
           if (!_isEdit && weeks.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              isTelugu ? 'ప్రారంభ వారం' : 'Starting week',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.inkSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 7),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedStartWeekId ?? weeks.last.id,
-              isExpanded: true,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: context.palette.surfaceInput,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 13,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: AppRadii.input,
-                  borderSide: const BorderSide(color: Color(0xFFDCE3EC)),
-                ),
-              ),
-              items: [
-                for (final w in weeks)
-                  DropdownMenuItem<String>(
-                    value: w.id,
-                    child: Text(
-                      w.date.isNotEmpty ? '${w.label} (${w.date})' : w.label,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            FinRoutePickerField<String>(
+              label: isTelugu ? 'ప్రారంభ వారం' : 'Starting week',
+              prefixIcon: LucideIcons.calendar,
+              value: _selectedStartWeekId ?? weeks.last.id,
+              searchHint: isTelugu ? 'వారం వెతకండి...' : 'Search week...',
+              options: [
+                for (var i = weeks.length - 1; i >= 0; i--)
+                  FinRoutePickerOption<String>(
+                    value: weeks[i].id,
+                    label: weeks[i].label,
+                    subtitle: weeks[i].date.isNotEmpty ? weeks[i].date : null,
+                    icon: LucideIcons.calendar,
                   ),
               ],
               onChanged: (val) => setState(() => _selectedStartWeekId = val),
@@ -575,37 +541,18 @@ class _RenewLoanSheetState extends State<RenewLoanSheet> {
 
           if (weeks.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              isTelugu ? 'పునరుద్ధరణ వారం' : 'Renewal start week',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.inkSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 7),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedWeekId ?? weeks.last.id,
-              isExpanded: true,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: context.palette.surfaceInput,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 13,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: AppRadii.input,
-                  borderSide: const BorderSide(color: Color(0xFFDCE3EC)),
-                ),
-              ),
-              items: [
-                for (final w in weeks)
-                  DropdownMenuItem<String>(
-                    value: w.id,
-                    child: Text(
-                      w.date.isNotEmpty ? '${w.label} (${w.date})' : w.label,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            FinRoutePickerField<String>(
+              label: isTelugu ? 'పునరుద్ధరణ వారం' : 'Renewal start week',
+              prefixIcon: LucideIcons.calendar,
+              value: _selectedWeekId ?? weeks.last.id,
+              searchHint: isTelugu ? 'వారం వెతకండి...' : 'Search week...',
+              options: [
+                for (var i = weeks.length - 1; i >= 0; i--)
+                  FinRoutePickerOption<String>(
+                    value: weeks[i].id,
+                    label: weeks[i].label,
+                    subtitle: weeks[i].date.isNotEmpty ? weeks[i].date : null,
+                    icon: LucideIcons.calendar,
                   ),
               ],
               onChanged: (val) => setState(() => _selectedWeekId = val),
@@ -717,6 +664,7 @@ class _DeleteCustomerSheetState extends State<DeleteCustomerSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isTelugu = context.isTelugu;
+    final p = context.palette;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -724,16 +672,16 @@ class _DeleteCustomerSheetState extends State<DeleteCustomerSheet> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.dangerSoft,
+            color: p.dangerSoft,
             borderRadius: AppRadii.card,
-            border: Border.all(color: AppColors.dangerBorder),
+            border: Border.all(color: p.dangerBorder),
           ),
           child: Text(
             isTelugu
                 ? '"${widget.customer.name}" యాక్టివ్ ట్రాకర్ నుండి తొలగించబడి లోన్ ఆర్కైవ్‌లో భద్రపరచబడతారు.'
                 : '"${widget.customer.name}" will be removed from the active route and preserved in Loan Archive with their full payment history.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppColors.dangerDark,
+              color: p.dangerDark,
             ),
           ),
         ),
@@ -741,7 +689,7 @@ class _DeleteCustomerSheetState extends State<DeleteCustomerSheet> {
         Text(
           isTelugu ? 'కారణం ఎంచుకోండి' : 'Quick reasons',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.inkSecondary,
+            color: p.inkSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -751,17 +699,42 @@ class _DeleteCustomerSheetState extends State<DeleteCustomerSheet> {
           runSpacing: 8,
           children: [
             for (final preset in _quickReasons)
-              ChoiceChip(
-                label: Text(isTelugu ? preset.te : preset.en),
-                selected:
-                    _reasonCtrl.text.trim() ==
-                    (isTelugu ? preset.te : preset.en),
-                onSelected: (_) {
+              Builder(
+                builder: (context) {
                   final text = isTelugu ? preset.te : preset.en;
-                  setState(() {
-                    _reasonCtrl.text = text;
-                    _errorText = null;
-                  });
+                  final selected = _reasonCtrl.text.trim() == text;
+                  return InkWell(
+                    onTap: () => setState(() {
+                      _reasonCtrl.text = text;
+                      _errorText = null;
+                    }),
+                    borderRadius: AppRadii.badge,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected ? p.dangerSoft : p.surfaceInput,
+                        borderRadius: AppRadii.badge,
+                        border: Border.all(
+                          color: selected
+                              ? p.danger
+                              : (p.isGlass ? p.glassBorder : p.ruleStrong),
+                        ),
+                      ),
+                      child: Text(
+                        text,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: selected ? p.dangerDark : p.inkSecondary,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  );
                 },
               ),
           ],
@@ -840,7 +813,7 @@ class _SummaryMini extends StatelessWidget {
           style: AppTypography.amount(
             context,
             fontSize: 13,
-            color: color ?? AppColors.ink,
+            color: color ?? context.palette.ink,
           ),
         ),
       ],

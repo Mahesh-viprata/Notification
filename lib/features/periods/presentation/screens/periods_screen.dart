@@ -122,66 +122,75 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
         final periods = state.snapshot.periods;
         final adjustments = state.snapshot.adjustments;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.periodsTitle),
-            actions: [
-              if (state.snapshot.periodsSupported && state.openWeeks.isNotEmpty)
+        final p = context.palette;
+
+        return FinRouteGlassBackdrop(
+          child: Scaffold(
+            backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
+            appBar: AppBar(
+              title: Text(l10n.periodsTitle),
+              flexibleSpace: p.isGlass
+                  ? const FinRouteGlassAppBarBackground()
+                  : null,
+              actions: [
+                if (state.snapshot.periodsSupported &&
+                    state.openWeeks.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: FinRouteButton(
+                      label: isTelugu ? 'మూసివేయి' : 'Close period',
+                      compact: true,
+                      onPressed: () =>
+                          unawaited(context.push(AppRoutes.closePeriod)),
+                    ),
+                  ),
+              ],
+            ),
+            body: Column(
+              children: [
                 Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: FinRouteButton(
-                    label: isTelugu ? 'మూసివేయి' : 'Close period',
-                    compact: true,
-                    onPressed: () =>
-                        unawaited(context.push(AppRoutes.closePeriod)),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.periodsSubtitle,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
+                      FinRouteSegmentedControl<int>(
+                        expand: true,
+                        selectedValue: _tabIndex,
+                        onChanged: (idx) => setState(() => _tabIndex = idx),
+                        options: [
+                          FinRouteSegmentOption<int>(
+                            value: 0,
+                            label: isTelugu
+                                ? 'కాలాలు (${periods.length})'
+                                : 'Periods (${periods.length})',
+                          ),
+                          FinRouteSegmentOption<int>(
+                            value: 1,
+                            label: l10n.periodsCashBook,
+                          ),
+                          FinRouteSegmentOption<int>(
+                            value: 2,
+                            label: l10n.periodsCorrections(adjustments.length),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l10n.periodsSubtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 12),
-                    FinRouteSegmentedControl<int>(
-                      expand: true,
-                      selectedValue: _tabIndex,
-                      onChanged: (idx) => setState(() => _tabIndex = idx),
-                      options: [
-                        FinRouteSegmentOption<int>(
-                          value: 0,
-                          label: isTelugu
-                              ? 'కాలాలు (${periods.length})'
-                              : 'Periods (${periods.length})',
-                        ),
-                        FinRouteSegmentOption<int>(
-                          value: 1,
-                          label: l10n.periodsCashBook,
-                        ),
-                        FinRouteSegmentOption<int>(
-                          value: 2,
-                          label: l10n.periodsCorrections(adjustments.length),
-                        ),
-                      ],
-                    ),
-                  ],
+                Expanded(
+                  child: switch (_tabIndex) {
+                    0 => _buildPreviousPeriodsTab(context, state),
+                    1 => _buildCashBookTab(context, state),
+                    _ => _buildCorrectionsTab(context, state),
+                  },
                 ),
-              ),
-              Expanded(
-                child: switch (_tabIndex) {
-                  0 => _buildPreviousPeriodsTab(context, state),
-                  1 => _buildCashBookTab(context, state),
-                  _ => _buildCorrectionsTab(context, state),
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -255,32 +264,26 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: _fromMonth,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.periodsFromMonth,
-                      isDense: true,
-                      filled: true,
-                      fillColor: AppColors.surface,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 9,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadii.input,
-                      ),
-                    ),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        child: Text(isTelugu ? 'అన్నీ' : 'Any'),
+                  child: FinRoutePickerField<String?>(
+                    compact: true,
+                    label: l10n.periodsFromMonth,
+                    sheetTitle: l10n.periodsFromMonth,
+                    prefixIcon: LucideIcons.calendar,
+                    value: _fromMonth,
+                    options: [
+                      FinRoutePickerOption<String?>(
+                        value: null,
+                        label: isTelugu ? 'అన్నీ' : 'Any',
+                        icon: LucideIcons.sparkles,
                       ),
                       for (final ym in monthOptions)
-                        DropdownMenuItem<String?>(
+                        FinRoutePickerOption<String?>(
                           value: ym,
-                          child: Text(_formatMonthChip(ym)),
+                          label: _formatMonthChip(ym),
+                          icon: LucideIcons.calendar,
                         ),
                     ],
                     onChanged: (v) => setState(() => _fromMonth = v),
@@ -288,30 +291,23 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: _toMonth,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.periodsToMonth,
-                      isDense: true,
-                      filled: true,
-                      fillColor: AppColors.surface,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 9,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadii.input,
-                      ),
-                    ),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        child: Text(isTelugu ? 'అన్నీ' : 'Any'),
+                  child: FinRoutePickerField<String?>(
+                    compact: true,
+                    label: l10n.periodsToMonth,
+                    sheetTitle: l10n.periodsToMonth,
+                    prefixIcon: LucideIcons.calendar,
+                    value: _toMonth,
+                    options: [
+                      FinRoutePickerOption<String?>(
+                        value: null,
+                        label: isTelugu ? 'అన్నీ' : 'Any',
+                        icon: LucideIcons.sparkles,
                       ),
                       for (final ym in monthOptions)
-                        DropdownMenuItem<String?>(
+                        FinRoutePickerOption<String?>(
                           value: ym,
-                          child: Text(_formatMonthChip(ym)),
+                          label: _formatMonthChip(ym),
+                          icon: LucideIcons.calendar,
                         ),
                     ],
                     onChanged: (v) => setState(() => _toMonth = v),
@@ -923,61 +919,69 @@ class _AddCorrectionSheetState extends State<_AddCorrectionSheet> {
       }
     }
 
+    final p = context.palette;
+    final isTelugu = context.isTelugu;
+
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButtonFormField<String>(
-            initialValue: _kind,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: l10n.correctionTypeLabel,
-              filled: true,
-              fillColor: AppColors.paper,
-              border: OutlineInputBorder(borderRadius: AppRadii.input),
-            ),
-            items: [
-              DropdownMenuItem(
+          FinRoutePickerField<String>(
+            label: l10n.correctionTypeLabel,
+            value: _kind,
+            options: [
+              FinRoutePickerOption<String>(
                 value: 'payment',
-                child: Text(l10n.correctionPayment),
+                label: l10n.correctionPayment,
+                icon: LucideIcons.indianRupee,
+                iconColor: p.paid,
+                iconBg: p.paidSoft,
               ),
-              DropdownMenuItem(
+              FinRoutePickerOption<String>(
                 value: 'expenses',
-                child: Text(l10n.correctionExpenses),
+                label: l10n.correctionExpenses,
+                icon: LucideIcons.receipt,
+                iconColor: p.waiting,
+                iconBg: p.waitingSoft,
               ),
-              DropdownMenuItem(
+              FinRoutePickerOption<String>(
                 value: 'amount_given',
-                child: Text(l10n.correctionLoansGiven),
+                label: l10n.correctionLoansGiven,
+                icon: LucideIcons.handCoins,
+                iconColor: p.accent,
+                iconBg: p.accentSoft,
               ),
-              DropdownMenuItem(
+              FinRoutePickerOption<String>(
                 value: 'salaries',
-                child: Text(l10n.correctionSalaries),
+                label: l10n.correctionSalaries,
+                icon: LucideIcons.briefcase,
+                iconColor: p.violet,
+                iconBg: p.villageTint,
               ),
             ],
-            onChanged: (v) {
-              if (v != null) setState(() => _kind = v);
-            },
+            onChanged: (v) => setState(() => _kind = v),
           ),
           if (_kind == 'payment') ...[
             const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<String>(
-              initialValue: _customerId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: '${l10n.tableCustomerName} *',
-                filled: true,
-                fillColor: AppColors.paper,
-                border: OutlineInputBorder(borderRadius: AppRadii.input),
-              ),
-              items: [
+            FinRoutePickerField<String?>(
+              label: l10n.tableCustomerName,
+              requiredField: true,
+              prefixIcon: LucideIcons.user,
+              placeholder: isTelugu
+                  ? 'కస్టమర్‌ను ఎంచుకోండి'
+                  : 'Select borrower',
+              searchHint: isTelugu
+                  ? 'పేరు లేదా ID ద్వారా వెతకండి...'
+                  : 'Search name or ID...',
+              value: _customerId,
+              options: [
                 for (final c in borrowers)
-                  DropdownMenuItem(
+                  FinRoutePickerOption<String?>(
                     value: c.id,
-                    child: Text(
-                      '${c.name} (${c.id})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    label: c.name.isNotEmpty ? c.name : c.id,
+                    subtitle: c.id,
+                    icon: LucideIcons.user,
                   ),
               ],
               onChanged: (v) => setState(() => _customerId = v),
@@ -998,22 +1002,20 @@ class _AddCorrectionSheetState extends State<_AddCorrectionSheet> {
           ),
           if (openWeeks.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<String>(
-              initialValue: _weekId ?? openWeeks.last.id,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: l10n.correctionBookInWeek,
-                filled: true,
-                fillColor: AppColors.paper,
-                border: OutlineInputBorder(borderRadius: AppRadii.input),
-              ),
-              items: [
-                for (final w in openWeeks)
-                  DropdownMenuItem(
-                    value: w.id,
-                    child: Text(
-                      w.date.isNotEmpty ? '${w.label} (${w.date})' : w.label,
-                    ),
+            FinRoutePickerField<String>(
+              label: l10n.correctionBookInWeek,
+              prefixIcon: LucideIcons.calendar,
+              value: _weekId ?? openWeeks.last.id,
+              searchHint: isTelugu ? 'వారం వెతకండి...' : 'Search week...',
+              options: [
+                for (var i = openWeeks.length - 1; i >= 0; i--)
+                  FinRoutePickerOption<String>(
+                    value: openWeeks[i].id,
+                    label: openWeeks[i].label,
+                    subtitle: openWeeks[i].date.isNotEmpty
+                        ? openWeeks[i].date
+                        : null,
+                    icon: LucideIcons.calendar,
                   ),
               ],
               onChanged: (v) => setState(() => _weekId = v),
@@ -1021,25 +1023,25 @@ class _AddCorrectionSheetState extends State<_AddCorrectionSheet> {
           ],
           if (closedWeeks.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<String?>(
-              initialValue: _refWeekId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: l10n.correctionCorrectsWeek,
-                filled: true,
-                fillColor: AppColors.paper,
-                border: OutlineInputBorder(borderRadius: AppRadii.input),
-              ),
-              items: [
-                DropdownMenuItem<String?>(
-                  child: Text(l10n.correctionNoneSelected),
+            FinRoutePickerField<String?>(
+              label: l10n.correctionCorrectsWeek,
+              prefixIcon: LucideIcons.lock,
+              value: _refWeekId,
+              searchHint: isTelugu ? 'వారం వెతకండి...' : 'Search week...',
+              options: [
+                FinRoutePickerOption<String?>(
+                  value: null,
+                  label: l10n.correctionNoneSelected,
+                  icon: LucideIcons.minus,
                 ),
-                for (final w in closedWeeks)
-                  DropdownMenuItem<String?>(
-                    value: w.id,
-                    child: Text(
-                      w.date.isNotEmpty ? '${w.label} (${w.date})' : w.label,
-                    ),
+                for (var i = closedWeeks.length - 1; i >= 0; i--)
+                  FinRoutePickerOption<String?>(
+                    value: closedWeeks[i].id,
+                    label: closedWeeks[i].label,
+                    subtitle: closedWeeks[i].date.isNotEmpty
+                        ? closedWeeks[i].date
+                        : null,
+                    icon: LucideIcons.lock,
                   ),
               ],
               onChanged: (v) => setState(() => _refWeekId = v),

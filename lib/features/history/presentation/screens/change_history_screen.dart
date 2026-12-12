@@ -84,75 +84,85 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
         .where((i) => i.matchesQuery(_query))
         .toList(growable: false);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.historyTitle),
-        actions: [
-          IconButton(
-            onPressed: _loading ? null : () => unawaited(_load()),
-            icon: const Icon(LucideIcons.refreshCw, size: 18),
-            tooltip: l10n.actionRefresh,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.historySubtitle,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 44,
-                  child: TextField(
-                    controller: _searchCtrl,
-                    onChanged: (v) => setState(() => _query = v),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: context.palette.surface,
-                      hintText: l10n.historySearchPlaceholder,
-                      prefixIcon: Icon(
-                        LucideIcons.search,
-                        size: 17,
-                        color: context.palette.slate,
-                      ),
-                      suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: Icon(
-                                LucideIcons.x,
-                                size: 16,
-                                color: context.palette.slate,
-                              ),
-                            )
-                          : null,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: AppRadii.input,
-                        borderSide: BorderSide(color: context.palette.rule),
+    final p = context.palette;
+
+    return FinRouteGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
+        appBar: AppBar(
+          title: Text(l10n.historyTitle),
+          flexibleSpace: p.isGlass
+              ? const FinRouteGlassAppBarBackground()
+              : null,
+          actions: [
+            IconButton(
+              onPressed: _loading ? null : () => unawaited(_load()),
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
+              tooltip: l10n.actionRefresh,
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.historySubtitle,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 44,
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onChanged: (v) => setState(() => _query = v),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: p.isGlass ? p.glassSurface : p.surface,
+                        hintText: l10n.historySearchPlaceholder,
+                        prefixIcon: Icon(
+                          LucideIcons.search,
+                          size: 17,
+                          color: p.slate,
+                        ),
+                        suffixIcon: _query.isNotEmpty
+                            ? IconButton(
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  setState(() => _query = '');
+                                },
+                                icon: Icon(
+                                  LucideIcons.x,
+                                  size: 16,
+                                  color: p.slate,
+                                ),
+                              )
+                            : null,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: AppRadii.input,
+                          borderSide: BorderSide(
+                            color: p.isGlass ? p.glassBorder : p.rule,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: _buildBody(context, filtered, isTelugu),
-          ),
-        ],
+            Expanded(
+              child: _buildBody(context, filtered, isTelugu),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -198,7 +208,7 @@ class _ChangeHistoryScreenState extends State<ChangeHistoryScreen> {
     }
 
     return RefreshIndicator(
-      color: AppColors.heritageEmerald,
+      color: context.palette.accent,
       onRefresh: _load,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),

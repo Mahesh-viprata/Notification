@@ -160,7 +160,7 @@ class _WhatsAppInquirySheetState extends State<WhatsAppInquirySheet> {
           Text(
             isTelugu ? 'కస్టమర్ల సంఖ్య' : 'Number of customers',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.inkSecondary,
+              color: context.palette.inkSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -169,6 +169,7 @@ class _WhatsAppInquirySheetState extends State<WhatsAppInquirySheet> {
             runSpacing: AppSpacing.sm,
             children: tiers.map((tier) {
               final selected = _selectedTier == tier;
+              final p = context.palette;
               return GestureDetector(
                 onTap: () => setState(() {
                   _selectedTier = selected ? null : tier;
@@ -179,22 +180,18 @@ class _WhatsAppInquirySheetState extends State<WhatsAppInquirySheet> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.routeBlueSoft
-                        : AppColors.surfaceSubtle,
+                    color: selected ? p.accentSoft : p.surfaceInput,
                     borderRadius: AppRadii.badge,
                     border: Border.all(
                       color: selected
-                          ? AppColors.routeBlue
-                          : Colors.transparent,
+                          ? p.accent
+                          : (p.isGlass ? p.glassBorder : p.ruleStrong),
                     ),
                   ),
                   child: Text(
                     tier,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: selected
-                          ? AppColors.routeBlue
-                          : AppColors.inkSecondary,
+                      color: selected ? p.accent : p.inkSecondary,
                     ),
                   ),
                 ),

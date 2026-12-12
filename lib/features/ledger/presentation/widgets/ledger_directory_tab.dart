@@ -727,11 +727,15 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                   style: IconButton.styleFrom(
                     backgroundColor: state.reorderMode
                         ? context.palette.accentSoft
-                        : context.palette.surface,
+                        : (context.palette.isGlass
+                              ? context.palette.glassSurface
+                              : context.palette.surface),
                     side: BorderSide(
                       color: state.reorderMode
                           ? context.palette.accent
-                          : context.palette.rule,
+                          : (context.palette.isGlass
+                                ? context.palette.glassBorder
+                                : context.palette.rule),
                     ),
                     minimumSize: const Size(36, 36),
                     padding: EdgeInsets.zero,
@@ -756,7 +760,9 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
               style: Theme.of(context).textTheme.bodyMedium,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: context.palette.surface,
+                fillColor: context.palette.isGlass
+                    ? context.palette.glassSurface
+                    : context.palette.surface,
                 hintText: l10n.toolbarSearchPlaceholder,
                 prefixIcon: Icon(
                   LucideIcons.search,
@@ -878,10 +884,15 @@ class _QuickActionChip extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: primary ? AppColors.primaryActionGradient : null,
-            color: primary ? null : p.surface,
+            color: primary ? null : (p.isGlass ? p.glassSurface : p.surface),
             borderRadius: AppRadii.badge,
             border: Border.all(
-              color: primary ? Colors.transparent : p.rule,
+              color: primary
+                  ? (p.isGlass
+                        ? Colors.white.withValues(alpha: 0.42)
+                        : Colors.transparent)
+                  : (p.isGlass ? p.glassBorder : p.rule),
+              width: p.isGlass ? 1.2 : 1.0,
             ),
             boxShadow: primary ? AppColors.pillShadow : null,
           ),
@@ -924,9 +935,50 @@ class _LedgerStatusFilterButton extends StatelessWidget {
   final CustomerStatusFilter filter;
   final ValueChanged<CustomerStatusFilter> onSelected;
 
+  Future<void> _openFilterSheet(BuildContext context) async {
+    final l10n = context.l10n;
+    final isTelugu = context.isTelugu;
+    final p = context.palette;
+    final picked = await showFinRouteActionSheet<CustomerStatusFilter>(
+      context: context,
+      title: isTelugu ? 'స్థితి ద్వారా ఫిల్టర్ చేయండి' : 'Filter by status',
+      selectedValue: filter,
+      options: [
+        FinRoutePickerOption<CustomerStatusFilter>(
+          value: CustomerStatusFilter.all,
+          label: l10n.toolbarAllStatuses,
+          subtitle: isTelugu
+              ? 'అన్ని యాక్టివ్ & పూర్తయిన లోన్లు'
+              : 'Show active and paid-off borrowers',
+          dotColor: p.accent,
+        ),
+        FinRoutePickerOption<CustomerStatusFilter>(
+          value: CustomerStatusFilter.active,
+          label: l10n.toolbarActiveOnly,
+          subtitle: isTelugu
+              ? 'ఇంకా బాకీ ఉన్న కస్టమర్లు మాత్రమే'
+              : 'Borrowers with remaining balance',
+          dotColor: p.waiting,
+        ),
+        FinRoutePickerOption<CustomerStatusFilter>(
+          value: CustomerStatusFilter.paidOff,
+          label: l10n.toolbarPaidOffOnly,
+          subtitle: isTelugu
+              ? 'పూర్తిగా చెల్లించిన లోన్లు మాత్రమే'
+              : 'Loans settled in full',
+          dotColor: p.paid,
+        ),
+      ],
+    );
+    if (picked != null) {
+      onSelected(picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final p = context.palette;
     final label = switch (filter) {
       CustomerStatusFilter.all => l10n.toolbarAllStatuses,
       CustomerStatusFilter.active => l10n.statusActive,
@@ -934,56 +986,54 @@ class _LedgerStatusFilterButton extends StatelessWidget {
     };
     final active = filter != CustomerStatusFilter.all;
 
-    return PopupMenuButton<CustomerStatusFilter>(
-      initialValue: filter,
-      onSelected: onSelected,
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: CustomerStatusFilter.all,
-          child: Text(l10n.toolbarAllStatuses),
-        ),
-        PopupMenuItem(
-          value: CustomerStatusFilter.active,
-          child: Text(l10n.toolbarActiveOnly),
-        ),
-        PopupMenuItem(
-          value: CustomerStatusFilter.paidOff,
-          child: Text(l10n.toolbarPaidOffOnly),
-        ),
-      ],
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: active ? context.palette.accentSoft : context.palette.surface,
+    return FinRoutePressScale(
+      child: Material(
+        color: active ? p.accentSoft : (p.isGlass ? p.glassSurface : p.surface),
+        shape: RoundedRectangleBorder(
           borderRadius: AppRadii.input,
-          border: Border.all(
-            color: active ? context.palette.accent : context.palette.rule,
+          side: BorderSide(
+            color: active ? p.accent : (p.isGlass ? p.glassBorder : p.rule),
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.slidersHorizontal,
-              size: 14,
-              color: active ? context.palette.accent : context.palette.slate,
-            ),
-            const SizedBox(width: 5),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 74),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 11.5,
-                  color: active ? context.palette.accent : context.palette.ink,
-                  fontWeight: FontWeight.w600,
-                ),
+        child: InkWell(
+          onTap: () => unawaited(_openFilterSheet(context)),
+          borderRadius: AppRadii.input,
+          child: SizedBox(
+            height: 36,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    LucideIcons.slidersHorizontal,
+                    size: 13.5,
+                    color: active ? p.accent : p.slate,
+                  ),
+                  const SizedBox(width: 5),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 74),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 11.5,
+                        color: active ? p.accent : p.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    LucideIcons.chevronsUpDown,
+                    size: 13,
+                    color: active ? p.accent : p.slateMuted,
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1101,9 +1151,11 @@ class _CollapsibleVillageHeader extends StatelessWidget {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: p.surface,
+                      color: p.isGlass ? p.glassSurface : p.surface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: p.rule),
+                      border: Border.all(
+                        color: p.isGlass ? p.glassBorder : p.rule,
+                      ),
                     ),
                     child: Icon(
                       LucideIcons.userPlus,
@@ -1114,55 +1166,24 @@ class _CollapsibleVillageHeader extends StatelessWidget {
                 ),
               ],
               if (hasMenu) ...[
-                const SizedBox(width: 2),
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  onSelected: (val) {
-                    switch (val) {
-                      case 'rename':
-                        onRename?.call();
-                      case 'up':
-                        onMoveUp?.call();
-                      case 'down':
-                        onMoveDown?.call();
-                      case 'delete':
-                        onDelete?.call();
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    if (onRename != null)
-                      PopupMenuItem(
-                        value: 'rename',
-                        child: Text(
-                          isTelugu ? 'గ్రామం పేరు మార్చండి' : 'Rename village',
-                        ),
-                      ),
-                    if (onMoveUp != null)
-                      PopupMenuItem(
-                        value: 'up',
-                        child: Text(isTelugu ? 'పైకి జరపండి' : 'Move up'),
-                      ),
-                    if (onMoveDown != null)
-                      PopupMenuItem(
-                        value: 'down',
-                        child: Text(isTelugu ? 'కిందకు జరపండి' : 'Move down'),
-                      ),
-                    if (onDelete != null)
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text(
-                          isTelugu ? 'గ్రామం తొలగించండి' : 'Delete village',
-                          style: const TextStyle(color: AppColors.danger),
-                        ),
-                      ),
-                  ],
-                  child: const SizedBox(
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: () => unawaited(_openVillageActions(context)),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
                     width: 28,
                     height: 28,
+                    decoration: BoxDecoration(
+                      color: p.isGlass ? p.glassSurface : p.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: p.isGlass ? p.glassBorder : p.rule,
+                      ),
+                    ),
                     child: Icon(
                       LucideIcons.ellipsisVertical,
-                      size: 16,
-                      color: AppColors.slate,
+                      size: 15,
+                      color: p.slate,
                     ),
                   ),
                 ),
@@ -1172,6 +1193,59 @@ class _CollapsibleVillageHeader extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openVillageActions(BuildContext context) async {
+    final isTelugu = context.isTelugu;
+    final p = context.palette;
+    final action = await showFinRouteActionSheet<String>(
+      context: context,
+      title: section.name,
+      subtitle: isTelugu ? 'గ్రామ నిర్వహణ చర్యలు' : 'Village actions',
+      options: [
+        if (onRename != null)
+          FinRoutePickerOption<String>(
+            value: 'rename',
+            label: isTelugu ? 'గ్రామం పేరు మార్చండి' : 'Rename village',
+            icon: LucideIcons.pencil,
+            iconColor: p.accent,
+            iconBg: p.accentSoft,
+          ),
+        if (onMoveUp != null)
+          FinRoutePickerOption<String>(
+            value: 'up',
+            label: isTelugu ? 'పైకి జరపండి' : 'Move up',
+            icon: LucideIcons.arrowUp,
+            iconColor: p.ink,
+            iconBg: p.surfaceSubtle,
+          ),
+        if (onMoveDown != null)
+          FinRoutePickerOption<String>(
+            value: 'down',
+            label: isTelugu ? 'కిందకు జరపండి' : 'Move down',
+            icon: LucideIcons.arrowDown,
+            iconColor: p.ink,
+            iconBg: p.surfaceSubtle,
+          ),
+        if (onDelete != null)
+          FinRoutePickerOption<String>(
+            value: 'delete',
+            label: isTelugu ? 'గ్రామం తొలగించండి' : 'Delete village',
+            icon: LucideIcons.trash2,
+            isDestructive: true,
+          ),
+      ],
+    );
+    switch (action) {
+      case 'rename':
+        onRename?.call();
+      case 'up':
+        onMoveUp?.call();
+      case 'down':
+        onMoveDown?.call();
+      case 'delete':
+        onDelete?.call();
+    }
   }
 }
 
@@ -1231,23 +1305,19 @@ class _BorrowerDirectoryRow extends StatelessWidget {
     }
 
     final displayName = customer.name.isNotEmpty ? customer.name : customer.id;
+    final corner = p.isGlass ? 22.0 : AppRadii.md;
     final radius = BorderRadius.only(
-      topLeft: isFirstInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
-      topRight: isFirstInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
-      bottomLeft: isLastInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
-      bottomRight: isLastInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
+      topLeft: isFirstInGroup ? Radius.circular(corner) : Radius.zero,
+      topRight: isFirstInGroup ? Radius.circular(corner) : Radius.zero,
+      bottomLeft: isLastInGroup ? Radius.circular(corner) : Radius.zero,
+      bottomRight: isLastInGroup ? Radius.circular(corner) : Radius.zero,
     );
 
+    final rowSurface = p.isGlass ? p.glassSurface : p.surface;
+    final rowBorder = p.isGlass ? p.glassBorder : p.rule;
+
     final rowContent = Material(
-      color: p.surface,
+      color: Colors.transparent,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1516,13 +1586,17 @@ class _BorrowerDirectoryRow extends StatelessWidget {
       padding: EdgeInsets.only(bottom: isLastInGroup ? 10 : 0),
       child: Container(
         decoration: BoxDecoration(
-          color: p.surface,
+          color: rowSurface,
           borderRadius: radius,
           border: Border(
-            left: BorderSide(color: p.rule),
-            right: BorderSide(color: p.rule),
-            top: isFirstInGroup ? BorderSide(color: p.rule) : BorderSide.none,
-            bottom: isLastInGroup ? BorderSide(color: p.rule) : BorderSide.none,
+            left: BorderSide(color: rowBorder),
+            right: BorderSide(color: rowBorder),
+            top: isFirstInGroup
+                ? BorderSide(color: rowBorder)
+                : BorderSide.none,
+            bottom: isLastInGroup
+                ? BorderSide(color: rowBorder)
+                : BorderSide.none,
           ),
           boxShadow: isFirstInGroup && isLastInGroup ? p.cardShadow : null,
         ),

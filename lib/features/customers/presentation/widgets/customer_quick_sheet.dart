@@ -550,45 +550,31 @@ class _CustomerQuickSheetState extends State<CustomerQuickSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: dropdownValue,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 11,
-                        ),
-                        filled: true,
-                        fillColor: context.palette.surfaceInput,
-                        border: OutlineInputBorder(
-                          borderRadius: AppRadii.input,
-                          borderSide: BorderSide(
-                            color: context.palette.ruleStrong,
-                          ),
-                        ),
-                      ),
-                      items: [
-                        DropdownMenuItem<String>(
+                    child: FinRoutePickerField<String>(
+                      compact: true,
+                      sheetTitle: isTelugu
+                          ? 'గ్రామానికి మార్చండి'
+                          : 'Move to village',
+                      prefixIcon: LucideIcons.mapPin,
+                      value: dropdownValue,
+                      searchHint: isTelugu
+                          ? 'గ్రామం వెతకండి...'
+                          : 'Search village...',
+                      options: [
+                        FinRoutePickerOption<String>(
                           value: '__top__',
-                          child: Text(
-                            l10n.quickCollectGeneral,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          label: l10n.quickCollectGeneral,
+                          icon: LucideIcons.layers,
                         ),
                         for (final v in villages)
-                          DropdownMenuItem<String>(
+                          FinRoutePickerOption<String>(
                             value: v.rowId,
-                            child: Text(
-                              v.name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            label: v.name,
+                            icon: LucideIcons.mapPin,
                           ),
                       ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _selectedVillageRowId = val);
-                        }
-                      },
+                      onChanged: (val) =>
+                          setState(() => _selectedVillageRowId = val),
                     ),
                   ),
                   const SizedBox(width: 10),

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
+import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -32,68 +34,160 @@ class FinRouteVaultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ?? AppRadii.hero;
+    final p = context.palette;
+    final radius =
+        borderRadius ?? (p.isGlass ? BorderRadius.circular(26) : AppRadii.hero);
     final primaryGlow = accentGlow ?? AppColors.goldMid;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    // Apple iOS 26 Liquid Glass Hero Vault (translucent smoked-sapphire crystal
+    // with real Gaussian blur, curved convex top lens gloss, and luminous rim)
+    if (p.isGlass && showMetallicRim) {
+      final glassGradient =
+          gradient ??
+          (p.isDark
+              ? AppColors.glassVaultGradient
+              : AppColors.glassLightVaultGradient);
+
+      Widget glassVault = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: glassGradient,
+          borderRadius: radius,
+        ),
+        child: CustomPaint(
+          foregroundPainter: LiquidGlassOpticalPainter(
+            borderRadius: radius,
+            isDark: true,
+            strokeWidth: 1.6,
+            rimOpacity: 1.15,
+            glossOpacity: 1.35,
+            rimTint: p.isDark ? AppColors.goldHighlight : Colors.white,
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _VaultMeshPainter(accentGlow: primaryGlow),
+                  ),
+                ),
+              ),
+              Material(
+                type: MaterialType.transparency,
+                child: onTap == null
+                    ? Padding(padding: padding, child: child)
+                    : InkWell(
+                        onTap: onTap,
+                        borderRadius: radius,
+                        splashColor: Colors.white.withValues(alpha: 0.14),
+                        highlightColor: Colors.white.withValues(alpha: 0.06),
+                        child: Padding(padding: padding, child: child),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (!reduceMotion) {
+        glassVault = BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: glassVault,
+        );
+      }
+
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: p.isDark
+                  ? const Color(0x5A000000)
+                  : const Color(0x2B102A66),
+              blurRadius: 28,
+              blurStyle: BlurStyle.outer,
+            ),
+            BoxShadow(
+              color: AppColors.royalIndigo.withValues(alpha: 0.16),
+              blurRadius: 16,
+              blurStyle: BlurStyle.outer,
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: glassVault,
+        ),
+      );
+    }
+
     final innerRadius = showMetallicRim && radius != BorderRadius.zero
         ? BorderRadius.circular(
             (radius.topLeft.x - 1.25).clamp(0.0, 40.0),
           )
         : radius;
+    final effectiveGradient =
+        gradient ??
+        (p.isGlass
+            ? (p.isDark
+                  ? AppColors.glassVaultGradient
+                  : AppColors.glassLightVaultGradient)
+            : AppColors.vaultGradient);
 
-    final innerCard = ClipRRect(
-      borderRadius: innerRadius,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: gradient ?? AppColors.vaultGradient,
-        ),
-        child: Stack(
-          children: [
-            // Brushed obsidian satin sheen + champagne-gold guilloché arcs
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _VaultMeshPainter(accentGlow: primaryGlow),
-                ),
+    final vaultContent = DecoratedBox(
+      decoration: BoxDecoration(gradient: effectiveGradient),
+      child: Stack(
+        children: [
+          // Brushed obsidian satin sheen + champagne-gold guilloché arcs
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _VaultMeshPainter(accentGlow: primaryGlow),
               ),
             ),
-            // Crisp 1px top brushed-gold specular gleam
-            Positioned(
-              top: 0,
-              left: 18,
-              right: 18,
-              child: IgnorePointer(
-                child: Container(
-                  height: 1,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        AppColors.vaultTopSheen,
-                        Colors.transparent,
-                      ],
-                    ),
+          ),
+          // Crisp 1px top brushed-gold specular gleam
+          Positioned(
+            top: 0,
+            left: 18,
+            right: 18,
+            child: IgnorePointer(
+              child: Container(
+                height: 1,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      AppColors.vaultTopSheen,
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
             ),
-            Material(
-              type: MaterialType.transparency,
-              child: onTap == null
-                  ? Padding(padding: padding, child: child)
-                  : InkWell(
-                      onTap: onTap,
-                      splashColor: AppColors.goldHighlight.withValues(
-                        alpha: 0.10,
-                      ),
-                      highlightColor: AppColors.goldHighlight.withValues(
-                        alpha: 0.05,
-                      ),
-                      child: Padding(padding: padding, child: child),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: onTap == null
+                ? Padding(padding: padding, child: child)
+                : InkWell(
+                    onTap: onTap,
+                    splashColor: AppColors.goldHighlight.withValues(
+                      alpha: 0.10,
                     ),
-            ),
-          ],
-        ),
+                    highlightColor: AppColors.goldHighlight.withValues(
+                      alpha: 0.05,
+                    ),
+                    child: Padding(padding: padding, child: child),
+                  ),
+          ),
+        ],
       ),
+    );
+
+    final innerCard = ClipRRect(
+      borderRadius: innerRadius,
+      child: vaultContent,
     );
 
     if (!showMetallicRim) {
@@ -202,20 +296,44 @@ class _VaultMeshPainter extends CustomPainter {
 }
 
 /// Adaptive elevated grouped banking sheet container separating rows with crisp
-/// inset `1px` hairlines across both Light and Midnight Dark themes.
+/// inset `1px` hairlines across Normal and iPhone Liquid Glass modes.
 class FinRouteGroupedCard extends StatelessWidget {
   const FinRouteGroupedCard({
     required this.children,
     super.key,
     this.dividerIndent = 16,
+    this.useGlassBlur = true,
   });
 
   final List<Widget> children;
   final double dividerIndent;
+  final bool useGlassBlur;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final content = Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: dividerIndent),
+            children[i],
+          ],
+        ],
+      ),
+    );
+
+    if (p.isGlass) {
+      return FinRouteGlassSurface(
+        useBlur: useGlassBlur,
+        shadows: p.cardShadow,
+        child: content,
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
@@ -224,19 +342,7 @@ class FinRouteGroupedCard extends StatelessWidget {
         boxShadow: p.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: p.surface,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) Divider(height: 1, indent: dividerIndent),
-              children[i],
-            ],
-          ],
-        ),
-      ),
+      child: Material(color: p.surface, child: content),
     );
   }
 }
@@ -448,7 +554,7 @@ class FinRouteSegmentedControl<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surfaceSubtle,
         borderRadius: AppRadii.button,
-        border: Border.all(color: p.rule),
+        border: Border.all(color: p.isGlass ? p.glassBorder : p.rule),
       ),
       child: row,
     );
@@ -490,11 +596,22 @@ class _SegmentButton<T> extends StatelessWidget {
       child: AnimatedContainer(
         duration: duration,
         curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(horizontal: constrained ? 6 : 12),
+        padding: EdgeInsets.symmetric(horizontal: constrained ? 6 : 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? p.surface : Colors.transparent,
+          color: selected
+              ? (p.isGlass
+                    ? (p.isDark
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : Colors.white.withValues(alpha: 0.86))
+                    : p.surface)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadii.sm - 3),
+          border: selected && p.isGlass
+              ? Border.all(
+                  color: Colors.white.withValues(alpha: p.isDark ? 0.42 : 0.95),
+                )
+              : null,
           boxShadow: selected ? AppColors.pillShadow : null,
         ),
         child: Row(

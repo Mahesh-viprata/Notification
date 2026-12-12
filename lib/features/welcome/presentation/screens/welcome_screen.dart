@@ -87,250 +87,257 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final isCompactScreen = MediaQuery.sizeOf(context).width < 380;
     final p = context.palette;
 
-    return Scaffold(
-      backgroundColor: p.canvas,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Crisp aligned top bar
-            Padding(
-              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 8),
-              child: const Row(
-                children: [
-                  FinRouteLogo(height: 28),
-                  Spacer(),
-                  ThemeModeButton(),
-                  SizedBox(width: 8),
-                  LanguageToggle(),
-                ],
-              ),
-            ),
-
-            // Main scrollable story
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(gutter, 6, gutter, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FinRouteGlassBackdrop(
+      child: Scaffold(
+        backgroundColor: p.isGlass ? Colors.transparent : p.canvas,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Crisp aligned top bar
+              Padding(
+                padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 8),
+                child: const Row(
                   children: [
-                    // Signature Sovereign Ink flagship hero banner
-                    FinRouteEntrance(
-                      child: FinRouteVaultCard(
-                        padding: EdgeInsets.all(isCompactScreen ? 16 : 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.vaultSurface,
-                                borderRadius: AppRadii.badge,
-                                border: Border.all(
-                                  color: AppColors.vaultBorder,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6.5,
-                                    height: 6.5,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.champagneLight,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 7),
-                                  Flexible(
-                                    child: Text(
-                                      l10n.welcomeBadge,
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              l10n.welcomeTitle,
-                              style: textTheme.displaySmall?.copyWith(
-                                color: Colors.white,
-                                fontSize: isTelugu
-                                    ? (isCompactScreen ? 20 : 22)
-                                    : (isCompactScreen ? 22 : 25),
-                                height: isTelugu ? 1.32 : 1.18,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.welcomeSubtitle,
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: AppColors.vaultMuted,
-                                height: 1.45,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.vaultSurface,
-                                borderRadius: AppRadii.input,
-                                border: Border.all(
-                                  color: AppColors.vaultBorder,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: _HeroStatChip(
-                                      value: isTelugu ? 'ఆఫ్‌లైన్' : 'Offline',
-                                      label: isTelugu
-                                          ? 'ఫోన్ ఫస్ట్'
-                                          : 'Field ready',
-                                      accent: AppColors.vaultEmerald,
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 1,
-                                    height: 24,
-                                    color: AppColors.vaultBorder,
-                                  ),
-                                  Expanded(
-                                    child: _HeroStatChip(
-                                      value: 'EN / తె',
-                                      label: isTelugu
-                                          ? 'ద్విభాషా'
-                                          : 'Bilingual',
-                                      accent: AppColors.vaultSky,
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 1,
-                                    height: 24,
-                                    color: AppColors.vaultBorder,
-                                  ),
-                                  Expanded(
-                                    child: _HeroStatChip(
-                                      value: 'PDF / CSV',
-                                      label: isTelugu
-                                          ? 'రిపోర్టులు'
-                                          : 'Exports',
-                                      accent: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    FinRouteLogo(height: 28),
+                    Spacer(),
+                    ThemeModeButton(),
+                    SizedBox(width: 8),
+                    LanguageToggle(),
+                  ],
+                ),
+              ),
 
-                    // Elevated pure-white capability ledger card
-                    FinRouteEntrance(
-                      delay: const Duration(milliseconds: 70),
-                      child: FinRouteCard(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < highlights.length; i++) ...[
-                              if (i > 0) const Divider(height: 1, indent: 64),
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: isCompactScreen ? 14 : 16,
-                                  vertical: isCompactScreen ? 12 : 14,
+              // Main scrollable story
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(gutter, 6, gutter, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Signature Sovereign Ink flagship hero banner
+                      FinRouteEntrance(
+                        child: FinRouteVaultCard(
+                          padding: EdgeInsets.all(isCompactScreen ? 16 : 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.vaultSurface,
+                                  borderRadius: AppRadii.badge,
+                                  border: Border.all(
+                                    color: AppColors.vaultBorder,
+                                  ),
                                 ),
                                 child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    FinRouteIconBadge(
-                                      icon: highlights[i].icon,
+                                    Container(
+                                      width: 6.5,
+                                      height: 6.5,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.champagneLight,
+                                        shape: BoxShape.circle,
+                                      ),
                                     ),
-                                    const SizedBox(width: 12),
+                                    const SizedBox(width: 7),
+                                    Flexible(
+                                      child: Text(
+                                        l10n.welcomeBadge,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                l10n.welcomeTitle,
+                                style: textTheme.displaySmall?.copyWith(
+                                  color: Colors.white,
+                                  fontSize: isTelugu
+                                      ? (isCompactScreen ? 20 : 22)
+                                      : (isCompactScreen ? 22 : 25),
+                                  height: isTelugu ? 1.32 : 1.18,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                l10n.welcomeSubtitle,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.vaultMuted,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.vaultSurface,
+                                  borderRadius: AppRadii.input,
+                                  border: Border.all(
+                                    color: AppColors.vaultBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            highlights[i].title,
-                                            style: textTheme.titleSmall
-                                                ?.copyWith(
-                                                  color: p.ink,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            highlights[i].subtitle,
-                                            style: textTheme.bodySmall
-                                                ?.copyWith(
-                                                  color: p.slate,
-                                                ),
-                                          ),
-                                        ],
+                                      child: _HeroStatChip(
+                                        value: isTelugu
+                                            ? 'ఆఫ్‌లైన్'
+                                            : 'Offline',
+                                        label: isTelugu
+                                            ? 'ఫోన్ ఫస్ట్'
+                                            : 'Field ready',
+                                        accent: AppColors.vaultEmerald,
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 24,
+                                      color: AppColors.vaultBorder,
+                                    ),
+                                    Expanded(
+                                      child: _HeroStatChip(
+                                        value: 'EN / తె',
+                                        label: isTelugu
+                                            ? 'ద్విభాషా'
+                                            : 'Bilingual',
+                                        accent: AppColors.vaultSky,
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 24,
+                                      color: AppColors.vaultBorder,
+                                    ),
+                                    Expanded(
+                                      child: _HeroStatChip(
+                                        value: 'PDF / CSV',
+                                        label: isTelugu
+                                            ? 'రిపోర్టులు'
+                                            : 'Exports',
+                                        accent: Colors.white,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                      const SizedBox(height: 16),
 
-            // Pinned elevated bottom CTA dock
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.surface,
-                border: Border(top: BorderSide(color: p.rule)),
-                boxShadow: AppColors.navShadow,
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FinRouteButton(
-                        label: l10n.welcomeSignIn,
-                        icon: LucideIcons.logIn,
-                        expand: true,
-                        onPressed: () => context.go(AppRoutes.login),
-                      ),
-                      const SizedBox(height: AppSpacing.sm + 2),
-                      FinRouteButton(
-                        label: l10n.welcomeContactWhatsApp,
-                        variant: FinRouteButtonVariant.secondary,
-                        icon: LucideIcons.messageCircle,
-                        expand: true,
-                        onPressed: () =>
-                            unawaited(WhatsAppInquirySheet.show(context)),
+                      // Elevated pure-white capability ledger card
+                      FinRouteEntrance(
+                        delay: const Duration(milliseconds: 70),
+                        child: FinRouteCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < highlights.length; i++) ...[
+                                if (i > 0) const Divider(height: 1, indent: 64),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isCompactScreen ? 14 : 16,
+                                    vertical: isCompactScreen ? 12 : 14,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      FinRouteIconBadge(
+                                        icon: highlights[i].icon,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              highlights[i].title,
+                                              style: textTheme.titleSmall
+                                                  ?.copyWith(
+                                                    color: p.ink,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              highlights[i].subtitle,
+                                              style: textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color: p.slate,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
-          ],
+
+              // Pinned elevated bottom CTA dock
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.isGlass ? p.glassAppBar : p.surface,
+                  border: Border(
+                    top: BorderSide(color: p.isGlass ? p.glassBorder : p.rule),
+                  ),
+                  boxShadow: AppColors.navShadow,
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FinRouteButton(
+                          label: l10n.welcomeSignIn,
+                          icon: LucideIcons.logIn,
+                          expand: true,
+                          onPressed: () => context.go(AppRoutes.login),
+                        ),
+                        const SizedBox(height: AppSpacing.sm + 2),
+                        FinRouteButton(
+                          label: l10n.welcomeContactWhatsApp,
+                          variant: FinRouteButtonVariant.secondary,
+                          icon: LucideIcons.messageCircle,
+                          expand: true,
+                          onPressed: () =>
+                              unawaited(WhatsAppInquirySheet.show(context)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

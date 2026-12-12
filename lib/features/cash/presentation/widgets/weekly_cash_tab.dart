@@ -994,17 +994,18 @@ class _MiniStat extends StatelessWidget {
   const _MiniStat({
     required this.label,
     required this.value,
-    this.valueColor = AppColors.ink,
+    this.valueColor,
     this.onDark = false,
   });
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color? valueColor;
   final bool onDark;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1014,7 +1015,7 @@ class _MiniStat extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             fontSize: 10.5,
-            color: onDark ? AppColors.vaultMuted : AppColors.slate,
+            color: onDark ? AppColors.vaultMuted : p.slate,
           ),
         ),
         const SizedBox(height: 3),
@@ -1026,7 +1027,7 @@ class _MiniStat extends StatelessWidget {
             style: AppTypography.amount(
               context,
               fontSize: 14.5,
-              color: valueColor,
+              color: valueColor ?? (onDark ? Colors.white : p.ink),
             ),
           ),
         ),

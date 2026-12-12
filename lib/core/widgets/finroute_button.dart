@@ -118,10 +118,19 @@ class _FinRouteButtonState extends State<FinRouteButton> {
           ),
           child: child,
         );
+        final btnRadius = p.isGlass
+            ? BorderRadius.circular(16)
+            : AppRadii.button;
         button = DecoratedBox(
           decoration: BoxDecoration(
             gradient: enabled ? AppColors.primaryActionGradient : null,
-            borderRadius: AppRadii.button,
+            borderRadius: btnRadius,
+            border: p.isGlass && enabled
+                ? Border.all(
+                    color: Colors.white.withValues(alpha: 0.36),
+                    width: 1.1,
+                  )
+                : null,
             boxShadow: (enabled && !widget.compact)
                 ? AppColors.primaryButtonShadow
                 : null,
@@ -129,15 +138,21 @@ class _FinRouteButtonState extends State<FinRouteButton> {
           child: filled,
         );
       case FinRouteButtonVariant.secondary:
+        final secRadius = p.isGlass
+            ? BorderRadius.circular(16)
+            : AppRadii.button;
         button = OutlinedButton(
           onPressed: enabled ? onTap : null,
           style: OutlinedButton.styleFrom(
             foregroundColor: p.ink,
-            backgroundColor: p.surface,
-            side: BorderSide(color: p.ruleStrong),
+            backgroundColor: p.isGlass ? p.glassSurface : p.surface,
+            side: BorderSide(
+              color: p.isGlass ? p.glassBorder : p.ruleStrong,
+              width: p.isGlass ? 1.2 : 1.0,
+            ),
             minimumSize: Size(widget.expand ? double.infinity : 64, minHeight),
             padding: padding,
-            shape: shape,
+            shape: RoundedRectangleBorder(borderRadius: secRadius),
           ),
           child: child,
         );

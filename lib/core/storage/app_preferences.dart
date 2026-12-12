@@ -12,6 +12,7 @@ class AppPreferences {
 
   static const String _keyLanguage = 'finroute_preferred_language';
   static const String _keyThemeMode = 'finroute_theme_mode';
+  static const String _keyUiStyle = 'finroute_ui_style';
   static const String _keyTermsAccepted = 'finroute_terms_accepted';
   static const String _keyLenderProfilePrefix = 'finroute_lender_profile_';
   static const String _keyPeriodSnoozePrefix = 'finroute_period_snooze_';
@@ -36,6 +37,16 @@ class AppPreferences {
   Future<void> setThemeModeCode(String code) async {
     if (code != 'light' && code != 'dark') return;
     await _prefs.setString(_keyThemeMode, code);
+  }
+
+  String get uiStyleCode {
+    final saved = _prefs.getString(_keyUiStyle);
+    return saved == 'glass' ? 'glass' : 'normal';
+  }
+
+  Future<void> setUiStyleCode(String code) async {
+    if (code != 'normal' && code != 'glass') return;
+    await _prefs.setString(_keyUiStyle, code);
   }
 
   bool get termsAccepted => _prefs.getBool(_keyTermsAccepted) ?? false;

@@ -85,7 +85,7 @@ class _AddVillageSheetState extends State<AddVillageSheet> {
           Text(
             isTelugu ? 'స్థానం' : 'Placement on route',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.inkSecondary,
+              color: context.palette.inkSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -425,16 +425,20 @@ class _EditWeekOneDateSheetState extends State<EditWeekOneDateSheet> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.paper,
+              color: context.palette.surfaceInput,
               borderRadius: AppRadii.card,
-              border: Border.all(color: AppColors.ruleStrong),
+              border: Border.all(
+                color: context.palette.isGlass
+                    ? context.palette.glassBorder
+                    : context.palette.ruleStrong,
+              ),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.calendarDays,
                   size: 19,
-                  color: AppColors.heritageEmerald,
+                  color: context.palette.accent,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -708,6 +712,8 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
           ).difference(DateTime(now.year, now.month, now.day)).inDays
         : null;
 
+    final p = context.palette;
+
     return Form(
       key: _formKey,
       child: Column(
@@ -718,13 +724,13 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: daysLeft != null && daysLeft <= 7
-                    ? AppColors.waitingSoft
-                    : AppColors.paper,
+                    ? p.waitingSoft
+                    : p.surfaceInput,
                 borderRadius: AppRadii.card,
                 border: Border.all(
                   color: daysLeft != null && daysLeft <= 7
-                      ? AppColors.waitingBorder
-                      : AppColors.rule,
+                      ? p.waitingBorder
+                      : (p.isGlass ? p.glassBorder : p.rule),
                 ),
               ),
               child: Column(
@@ -767,8 +773,8 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       color: daysLeft != null && daysLeft <= 7
-                                          ? AppColors.waitingDark
-                                          : AppColors.ink,
+                                          ? p.waitingDark
+                                          : p.ink,
                                       fontWeight: FontWeight.w600,
                                     ),
                               ),
@@ -831,7 +837,7 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
           Text(
             isTelugu ? 'వసూలు రోజు' : 'Collection day',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.inkSecondary,
+              color: p.inkSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -841,10 +847,44 @@ class _LenderProfileSheetState extends State<LenderProfileSheet> {
             runSpacing: 8,
             children: [
               for (final day in _collectionDays)
-                ChoiceChip(
-                  label: Text(_dayLabel(day, isTelugu)),
-                  selected: _collectionDay == day,
-                  onSelected: (_) => setState(() => _collectionDay = day),
+                Builder(
+                  builder: (context) {
+                    final selected = _collectionDay == day;
+                    return InkWell(
+                      onTap: () => setState(() => _collectionDay = day),
+                      borderRadius: AppRadii.badge,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: selected
+                              ? AppColors.primaryActionGradient
+                              : null,
+                          color: selected ? null : p.surfaceInput,
+                          borderRadius: AppRadii.badge,
+                          border: Border.all(
+                            color: selected
+                                ? Colors.transparent
+                                : (p.isGlass ? p.glassBorder : p.ruleStrong),
+                          ),
+                          boxShadow: selected ? AppColors.pillShadow : null,
+                        ),
+                        child: Text(
+                          _dayLabel(day, isTelugu),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: selected ? Colors.white : p.inkSecondary,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),

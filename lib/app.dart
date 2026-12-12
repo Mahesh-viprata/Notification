@@ -128,8 +128,8 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
         ],
         child: BlocBuilder<LocaleCubit, Locale>(
           builder: (context, locale) {
-            return BlocBuilder<ThemeCubit, ThemeMode>(
-              builder: (context, themeMode) {
+            return BlocBuilder<ThemeCubit, AppAppearance>(
+              builder: (context, appearance) {
                 return MaterialApp.router(
                   title: 'FinRoute Collect',
                   debugShowCheckedModeBanner: false,
@@ -141,9 +141,9 @@ class _FinRouteAppState extends State<FinRouteApp> with WidgetsBindingObserver {
                     GlobalWidgetsLocalizations.delegate,
                     GlobalCupertinoLocalizations.delegate,
                   ],
-                  theme: AppTheme.light(locale),
-                  darkTheme: AppTheme.dark(locale),
-                  themeMode: themeMode,
+                  theme: AppTheme.light(locale, glass: appearance.isGlass),
+                  darkTheme: AppTheme.dark(locale, glass: appearance.isGlass),
+                  themeMode: appearance.themeMode,
                   themeAnimationDuration: const Duration(milliseconds: 260),
                   themeAnimationCurve: Curves.easeOutCubic,
                   routerConfig: _appRouter.router,

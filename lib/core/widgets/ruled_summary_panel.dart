@@ -4,6 +4,7 @@ import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
+import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:finroute_collect/core/widgets/finroute_surface_kit.dart';
 import 'package:flutter/material.dart';
 
@@ -40,6 +41,158 @@ class RuledSummaryPanel extends StatelessWidget {
         : 0.0;
     final pct = (progress * 100).round();
 
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Brushed Obsidian Black & Champagne Gold Metallic Vault top
+        FinRouteVaultCard(
+          borderRadius: BorderRadius.zero,
+          showMetallicRim: false,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.kpiBalanceDue,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.vaultMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.goldMid.withValues(alpha: 0.16),
+                      borderRadius: AppRadii.badge,
+                      border: Border.all(
+                        color: AppColors.goldHighlight.withValues(
+                          alpha: 0.44,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      '$pct%',
+                      style: AppTypography.amount(
+                        context,
+                        fontSize: 11,
+                        color: AppColors.goldHighlight,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: AnimatedRupeeText(
+                  amount: balanceDue,
+                  fontSize: 28,
+                  color: balanceDue > 0 ? Colors.white : AppColors.vaultEmerald,
+                ),
+              ),
+              const SizedBox(height: 10),
+              AnimatedProgressBar(
+                value: progress,
+                height: 5.5,
+                gradient: AppColors.goldBarGradient,
+                trackColor: Colors.white.withValues(alpha: 0.12),
+              ),
+              if (activeCount != null && paidOffCount != null) ...[
+                const SizedBox(height: 9),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _VaultCountChip(
+                      dotColor: AppColors.goldHighlight,
+                      label: '$activeCount ${l10n.statusActive}',
+                    ),
+                    _VaultCountChip(
+                      dotColor: AppColors.vaultEmerald,
+                      label: '$paidOffCount ${l10n.statusPaidOff}',
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // Precision 2x2 financial ledger matrix
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _MetricCell(
+                  label: l10n.kpiOriginalCapital,
+                  value: CurrencyFormatter.formatInr(originalCapital),
+                  valueColor: p.ink,
+                  dotColor: p.accent,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: _MetricCell(
+                  label: l10n.kpiTotalPayable,
+                  value: CurrencyFormatter.formatInr(totalPayable),
+                  valueColor: p.ink,
+                  dotColor: p.violet,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _MetricCell(
+                  label: l10n.kpiTotalCollections,
+                  value: CurrencyFormatter.formatInr(totalCollections),
+                  valueColor: p.paid,
+                  dotColor: p.paid,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: _MetricCell(
+                  label: l10n.kpiNetCash,
+                  value: CurrencyFormatter.formatInr(netCashInHand),
+                  valueColor: negativeCash ? p.danger : p.ink,
+                  dotColor: negativeCash ? p.danger : p.waiting,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (p.isGlass) {
+      return FinRouteGlassSurface(
+        borderRadius: AppRadii.hero,
+        borderColor: p.isDark
+            ? AppColors.goldMid.withValues(alpha: 0.45)
+            : p.glassBorder,
+        shadows: AppColors.heroShadow,
+        child: content,
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
@@ -51,148 +204,7 @@ class RuledSummaryPanel extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: AppRadii.hero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Brushed Obsidian Black & Champagne Gold Metallic Vault top
-            FinRouteVaultCard(
-              borderRadius: BorderRadius.zero,
-              showMetallicRim: false,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.kpiBalanceDue,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.labelMedium?.copyWith(
-                            color: AppColors.vaultMuted,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.goldMid.withValues(alpha: 0.16),
-                          borderRadius: AppRadii.badge,
-                          border: Border.all(
-                            color: AppColors.goldHighlight.withValues(
-                              alpha: 0.44,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          '$pct%',
-                          style: AppTypography.amount(
-                            context,
-                            fontSize: 11,
-                            color: AppColors.goldHighlight,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: AnimatedRupeeText(
-                      amount: balanceDue,
-                      fontSize: 28,
-                      color: balanceDue > 0
-                          ? Colors.white
-                          : AppColors.vaultEmerald,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  AnimatedProgressBar(
-                    value: progress,
-                    height: 5.5,
-                    gradient: AppColors.goldBarGradient,
-                    trackColor: Colors.white.withValues(alpha: 0.12),
-                  ),
-                  if (activeCount != null && paidOffCount != null) ...[
-                    const SizedBox(height: 9),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        _VaultCountChip(
-                          dotColor: AppColors.goldHighlight,
-                          label: '$activeCount ${l10n.statusActive}',
-                        ),
-                        _VaultCountChip(
-                          dotColor: AppColors.vaultEmerald,
-                          label: '$paidOffCount ${l10n.statusPaidOff}',
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            // Precision 2x2 financial ledger matrix
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _MetricCell(
-                      label: l10n.kpiOriginalCapital,
-                      value: CurrencyFormatter.formatInr(originalCapital),
-                      valueColor: p.ink,
-                      dotColor: p.accent,
-                    ),
-                  ),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: _MetricCell(
-                      label: l10n.kpiTotalPayable,
-                      value: CurrencyFormatter.formatInr(totalPayable),
-                      valueColor: p.ink,
-                      dotColor: p.violet,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _MetricCell(
-                      label: l10n.kpiTotalCollections,
-                      value: CurrencyFormatter.formatInr(totalCollections),
-                      valueColor: p.paid,
-                      dotColor: p.paid,
-                    ),
-                  ),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: _MetricCell(
-                      label: l10n.kpiNetCash,
-                      value: CurrencyFormatter.formatInr(netCashInHand),
-                      valueColor: negativeCash ? p.danger : p.ink,
-                      dotColor: negativeCash ? p.danger : p.waiting,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        child: content,
       ),
     );
   }

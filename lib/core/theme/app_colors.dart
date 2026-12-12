@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Enterprise Obsidian & Platinum color tokens (Mercury / Revolut Business /
-/// Stripe Dashboard aesthetic) harmonized with FinRoute's Sapphire & Emerald
-/// brand identity across both Platinum Frost (Light) and Obsidian Executive (Dark).
+/// Enterprise Obsidian & Platinum color tokens plus iPhone Liquid Glass optical
+/// tokens, supporting 4 persisted combinations:
+/// - Normal Light (Platinum Frost)
+/// - Normal Dark (Obsidian Executive)
+/// - Liquid Glass Light (iPhone Daylight Crystal)
+/// - Liquid Glass Dark (iPhone Midnight Smoked Crystal)
 abstract final class AppColors {
   // Light Platinum Neutrals
   static const Color ink = Color(0xFF0B1120); // deep obsidian ink
@@ -81,6 +84,22 @@ abstract final class AppColors {
     ],
   );
 
+  /// Translucent smoked-sapphire crystal hero gradient for Liquid Glass Dark.
+  static const LinearGradient glassVaultGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.48, 1.0],
+    colors: [Color(0x820D1E42), Color(0x66132959), Color(0x7D09142E)],
+  );
+
+  /// Translucent frosted royal crystal hero gradient for Liquid Glass Light.
+  static const LinearGradient glassLightVaultGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.48, 1.0],
+    colors: [Color(0xA610285C), Color(0x8A183A7A), Color(0x9E0D1F4A)],
+  );
+
   /// Beveled brushed champagne-gold metallic border frame gradient.
   static const LinearGradient goldRimGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -144,6 +163,27 @@ abstract final class AppColors {
     ),
   ];
 
+  static const List<BoxShadow> glassLightShadow = [
+    BoxShadow(
+      color: Color(0x240F2B6B),
+      blurRadius: 26,
+      blurStyle: BlurStyle.outer,
+    ),
+  ];
+
+  static const List<BoxShadow> glassDarkShadow = [
+    BoxShadow(
+      color: Color(0x52000000),
+      blurRadius: 26,
+      blurStyle: BlurStyle.outer,
+    ),
+    BoxShadow(
+      color: Color(0x1A3B82F6),
+      blurRadius: 14,
+      blurStyle: BlurStyle.outer,
+    ),
+  ];
+
   static const List<BoxShadow> heroShadow = [
     BoxShadow(
       color: Color(0x36081022),
@@ -182,12 +222,13 @@ abstract final class AppColors {
   ];
 }
 
-/// Adaptive Platinum Frost (Light) / Obsidian Executive (Dark) palette resolved
-/// via `context.palette`.
+/// Adaptive 4-mode palette (`Normal Light`, `Normal Dark`, `Glass Light`,
+/// `Glass Dark`) resolved cleanly via `context.palette`.
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.isDark,
+    required this.isGlass,
     required this.canvas,
     required this.surface,
     required this.surfaceSubtle,
@@ -223,9 +264,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.shimmerBase,
     required this.shimmerHighlight,
     required this.cardShadow,
+    required this.glassSurface,
+    required this.glassBorder,
+    required this.glassHighlight,
+    required this.glassAppBar,
+    required this.sheetSurface,
   });
 
   final bool isDark;
+  final bool isGlass;
   final Color canvas;
   final Color surface;
   final Color surfaceSubtle;
@@ -261,9 +308,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color shimmerBase;
   final Color shimmerHighlight;
   final List<BoxShadow> cardShadow;
+  final Color glassSurface;
+  final Color glassBorder;
+  final Color glassHighlight;
+  final Color glassAppBar;
+  final Color sheetSurface;
 
   static const AppPalette light = AppPalette(
     isDark: false,
+    isGlass: false,
     canvas: Color(0xFFF3F5F9),
     surface: Color(0xFFFFFFFF),
     surfaceSubtle: Color(0xFFE9EEF6),
@@ -299,10 +352,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
     shimmerBase: Color(0xFFE6ECF5),
     shimmerHighlight: Color(0xFFF8FAFC),
     cardShadow: AppColors.cardShadow,
+    glassSurface: Color(0xFFFFFFFF),
+    glassBorder: Color(0xFFE2E8F2),
+    glassHighlight: Color(0x00FFFFFF),
+    glassAppBar: Color(0xFFFFFFFF),
+    sheetSurface: Color(0xFFFFFFFF),
   );
 
   static const AppPalette dark = AppPalette(
     isDark: true,
+    isGlass: false,
     canvas: Color(0xFF070A12),
     surface: Color(0xFF0F1523),
     surfaceSubtle: Color(0xFF161F33),
@@ -344,11 +403,109 @@ class AppPalette extends ThemeExtension<AppPalette> {
         offset: Offset(0, 8),
       ),
     ],
+    glassSurface: Color(0xFF0F1523),
+    glassBorder: Color(0xFF1E293E),
+    glassHighlight: Color(0x00FFFFFF),
+    glassAppBar: Color(0xFF0F1523),
+    sheetSurface: Color(0xFF0F1523),
+  );
+
+  /// iPhone iOS 26 Liquid Glass — Daylight Refractive Crystal
+  static const AppPalette glassLight = AppPalette(
+    isDark: false,
+    isGlass: true,
+    canvas: Color(0xFFCDE2FF),
+    surface: Color(0x63FFFFFF),
+    surfaceSubtle: Color(0x4DFFFFFF),
+    surfaceInput: Color(0x5CFFFFFF),
+    rule: Color(0xB8FFFFFF),
+    ruleStrong: Color(0xD9FFFFFF),
+    ink: Color(0xFF0A1020),
+    inkSecondary: Color(0xFF1F2E47),
+    slate: Color(0xFF425470),
+    slateMuted: Color(0xFF647794),
+    accent: Color(0xFF1D4ED8),
+    accentDark: Color(0xFF1E3A8A),
+    accentSoft: Color(0x75D6E8FF),
+    accentBorder: Color(0xCC93C5FD),
+    violet: Color(0xFF0284C7),
+    paid: Color(0xFF059669),
+    paidDark: Color(0xFF047857),
+    paidSoft: Color(0x80CCFCE3),
+    paidBorder: Color(0xCC6EE7B7),
+    paidRowTint: Color(0x70DDFCEB),
+    waiting: Color(0xFFD97706),
+    waitingDark: Color(0xFFB45309),
+    waitingSoft: Color(0x8AFEF0C7),
+    waitingBorder: Color(0xCCFCD34D),
+    danger: Color(0xFFE11D48),
+    dangerDark: Color(0xFFBE123C),
+    dangerSoft: Color(0x80FFE0E6),
+    dangerBorder: Color(0xCCFDA4AF),
+    villageTint: Color(0x7AD6F0FF),
+    villageText: Color(0xFF0369A1),
+    dockBackground: Color(0x54FFFFFF),
+    dockBorder: Color(0xFAFFFFFF),
+    shimmerBase: Color(0x7ADCE8FA),
+    shimmerHighlight: Color(0xC7FFFFFF),
+    cardShadow: AppColors.glassLightShadow,
+    glassSurface: Color(0x5CFFFFFF),
+    glassBorder: Color(0xF0FFFFFF),
+    glassHighlight: Color(0xFFFFFFFF),
+    glassAppBar: Color(0x5CFFFFFF),
+    sheetSurface: Color(0xA8F2F8FF),
+  );
+
+  /// iPhone iOS 26 Liquid Glass — Midnight Smoked Crystal
+  static const AppPalette glassDark = AppPalette(
+    isDark: true,
+    isGlass: true,
+    canvas: Color(0xFF030714),
+    surface: Color(0x36142342),
+    surfaceSubtle: Color(0x3D1E325C),
+    surfaceInput: Color(0x380B162E),
+    rule: Color(0x40FFFFFF),
+    ruleStrong: Color(0x5CFFFFFF),
+    ink: Color(0xFFF8FAFC),
+    inkSecondary: Color(0xFFDCE7F7),
+    slate: Color(0xFFA9BBD6),
+    slateMuted: Color(0xFF7D93B3),
+    accent: Color(0xFF60A5FA),
+    accentDark: Color(0xFFBFDBFE),
+    accentSoft: Color(0x592563EB),
+    accentBorder: Color(0x8060A5FA),
+    violet: Color(0xFF38BDF8),
+    paid: Color(0xFF10B981),
+    paidDark: Color(0xFF6EE7B7),
+    paidSoft: Color(0x59059669),
+    paidBorder: Color(0x8034D399),
+    paidRowTint: Color(0x470B3328),
+    waiting: Color(0xFFF59E0B),
+    waitingDark: Color(0xFFFDE68A),
+    waitingSoft: Color(0x59D97706),
+    waitingBorder: Color(0x80FBBF24),
+    danger: Color(0xFFFB7185),
+    dangerDark: Color(0xFFFECDD3),
+    dangerSoft: Color(0x59E11D48),
+    dangerBorder: Color(0x80FB7185),
+    villageTint: Color(0x590284C7),
+    villageText: Color(0xFF7DD3FC),
+    dockBackground: Color(0x380E1B36),
+    dockBorder: Color(0x66FFFFFF),
+    shimmerBase: Color(0x4D1A2B4C),
+    shimmerHighlight: Color(0x6630497A),
+    cardShadow: AppColors.glassDarkShadow,
+    glassSurface: Color(0x33142244),
+    glassBorder: Color(0x5CFFFFFF),
+    glassHighlight: Color(0x94FFFFFF),
+    glassAppBar: Color(0x4D091228),
+    sheetSurface: Color(0xA60B152C),
   );
 
   @override
   AppPalette copyWith({
     bool? isDark,
+    bool? isGlass,
     Color? canvas,
     Color? surface,
     Color? surfaceSubtle,
@@ -384,9 +541,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? shimmerBase,
     Color? shimmerHighlight,
     List<BoxShadow>? cardShadow,
+    Color? glassSurface,
+    Color? glassBorder,
+    Color? glassHighlight,
+    Color? glassAppBar,
+    Color? sheetSurface,
   }) {
     return AppPalette(
       isDark: isDark ?? this.isDark,
+      isGlass: isGlass ?? this.isGlass,
       canvas: canvas ?? this.canvas,
       surface: surface ?? this.surface,
       surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
@@ -422,6 +585,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
       shimmerBase: shimmerBase ?? this.shimmerBase,
       shimmerHighlight: shimmerHighlight ?? this.shimmerHighlight,
       cardShadow: cardShadow ?? this.cardShadow,
+      glassSurface: glassSurface ?? this.glassSurface,
+      glassBorder: glassBorder ?? this.glassBorder,
+      glassHighlight: glassHighlight ?? this.glassHighlight,
+      glassAppBar: glassAppBar ?? this.glassAppBar,
+      sheetSurface: sheetSurface ?? this.sheetSurface,
     );
   }
 
@@ -430,6 +598,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     if (other is! AppPalette) return this;
     return AppPalette(
       isDark: t < 0.5 ? isDark : other.isDark,
+      isGlass: t < 0.5 ? isGlass : other.isGlass,
       canvas: Color.lerp(canvas, other.canvas, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceSubtle: Color.lerp(surfaceSubtle, other.surfaceSubtle, t)!,
@@ -469,6 +638,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
         t,
       )!,
       cardShadow: t < 0.5 ? cardShadow : other.cardShadow,
+      glassSurface: Color.lerp(glassSurface, other.glassSurface, t)!,
+      glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
+      glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
+      glassAppBar: Color.lerp(glassAppBar, other.glassAppBar, t)!,
+      sheetSurface: Color.lerp(sheetSurface, other.sheetSurface, t)!,
     );
   }
 }
@@ -478,4 +652,6 @@ extension AppPaletteContext on BuildContext {
       Theme.of(this).extension<AppPalette>() ?? AppPalette.light;
 
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+
+  bool get isGlassMode => palette.isGlass;
 }

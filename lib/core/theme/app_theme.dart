@@ -5,17 +5,25 @@ import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Centralized Material 3 Light & Midnight Dark themes for Neo-Bank Royal Aurora.
+/// Centralized Material 3 Light/Dark × Normal/Liquid Glass themes for FinRoute.
 abstract final class AppTheme {
-  static ThemeData light(Locale locale) => _build(locale: locale, dark: false);
+  static ThemeData light(Locale locale, {bool glass = false}) =>
+      _build(locale: locale, dark: false, glass: glass);
 
-  static ThemeData dark(Locale locale) => _build(locale: locale, dark: true);
+  static ThemeData dark(Locale locale, {bool glass = false}) =>
+      _build(locale: locale, dark: true, glass: glass);
 
   static ThemeData _build({
     required Locale locale,
     required bool dark,
+    required bool glass,
   }) {
-    final palette = dark ? AppPalette.dark : AppPalette.light;
+    final palette = switch ((dark, glass)) {
+      (false, false) => AppPalette.light,
+      (true, false) => AppPalette.dark,
+      (false, true) => AppPalette.glassLight,
+      (true, true) => AppPalette.glassDark,
+    };
     final textTheme = AppTypography.textTheme(locale, dark: dark);
     final brightness = dark ? Brightness.dark : Brightness.light;
 
@@ -52,7 +60,7 @@ abstract final class AppTheme {
       fontFamilyFallback: AppTypography.fallbackFamilies(locale),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: palette.surface,
+        backgroundColor: glass ? palette.glassAppBar : palette.surface,
         foregroundColor: palette.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -70,7 +78,7 @@ abstract final class AppTheme {
               : Brightness.dark,
         ),
         shape: Border(
-          bottom: BorderSide(color: palette.rule),
+          bottom: BorderSide(color: glass ? palette.glassBorder : palette.rule),
         ),
       ),
       cardTheme: CardThemeData(
@@ -196,7 +204,7 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: AppRadii.badge),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: palette.surface,
+        backgroundColor: palette.sheetSurface,
         modalBarrierColor: dark
             ? const Color(0xAD02040A)
             : const Color(0x660B1120),
@@ -205,17 +213,41 @@ abstract final class AppTheme {
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.bottomSheet),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: palette.surface,
+        backgroundColor: palette.sheetSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadii.dialog,
-          side: BorderSide(color: palette.rule),
+          side: BorderSide(color: glass ? palette.glassBorder : palette.rule),
         ),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: palette.inkSecondary,
         ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: palette.sheetSurface,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: AppColors.vaultDark,
+        headerForegroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadii.dialog,
+          side: BorderSide(color: glass ? palette.glassBorder : palette.rule),
+        ),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          if (states.contains(WidgetState.disabled)) return palette.slateMuted;
+          return palette.ink;
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return palette.accent;
+          return Colors.transparent;
+        }),
+        todayBorder: BorderSide(color: palette.accent, width: 1.4),
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return palette.accent;
+        }),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: dark ? const Color(0xFF17233B) : AppColors.vaultDark,

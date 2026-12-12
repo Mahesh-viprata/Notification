@@ -1,11 +1,13 @@
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
+import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:finroute_collect/core/widgets/finroute_surface_kit.dart';
 import 'package:flutter/material.dart';
 
-/// Adaptive elevated FinRoute surface card using crisp borders, indigo-tinted
-/// elevation shadows, optional press dip, and optional left semantic stripe.
+/// Adaptive elevated FinRoute surface card supporting both Normal (Obsidian &
+/// Platinum) and iPhone Liquid Glass frosted aesthetics, with optional press
+/// scale and left semantic stripe.
 class FinRouteCard extends StatelessWidget {
   const FinRouteCard({
     required this.child,
@@ -16,6 +18,7 @@ class FinRouteCard extends StatelessWidget {
     this.accentColor,
     this.borderRadius,
     this.elevated = true,
+    this.useGlassBlur = true,
     this.onTap,
   });
 
@@ -26,14 +29,15 @@ class FinRouteCard extends StatelessWidget {
   final Color? accentColor;
   final BorderRadius? borderRadius;
   final bool elevated;
+  final bool useGlassBlur;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final radius = borderRadius ?? AppRadii.card;
-    final bg = backgroundColor ?? p.surface;
-    final border = borderColor ?? p.rule;
+    final bg = backgroundColor ?? (p.isGlass ? p.glassSurface : p.surface);
+    final border = borderColor ?? (p.isGlass ? p.glassBorder : p.rule);
 
     final content = Material(
       type: MaterialType.transparency,
@@ -48,33 +52,42 @@ class FinRouteCard extends StatelessWidget {
             ),
     );
 
-    final inner = ClipRRect(
-      borderRadius: radius,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: accentColor == null
-              ? null
-              : Border(
-                  left: BorderSide(color: accentColor!, width: 3.5),
-                ),
-        ),
-        child: content,
-      ),
-    );
+    final inner = accentColor == null
+        ? content
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: accentColor!, width: 3.5),
+              ),
+            ),
+            child: content,
+          );
 
-    final card = AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: radius,
-        border: Border.all(color: border),
-        boxShadow: elevated ? p.cardShadow : null,
-      ),
-      child: inner,
-    );
+    final Widget card;
+    if (p.isGlass) {
+      card = FinRouteGlassSurface(
+        borderRadius: borderRadius,
+        backgroundColor: bg,
+        borderColor: borderColor,
+        shadows: elevated ? p.cardShadow : const [],
+        useBlur: useGlassBlur,
+        child: inner,
+      );
+    } else {
+      card = AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: radius,
+          border: Border.all(color: border),
+          boxShadow: elevated ? p.cardShadow : null,
+        ),
+        child: ClipRRect(borderRadius: radius, child: inner),
+      );
+    }
 
     if (onTap == null) return card;
     return FinRoutePressScale(child: card);

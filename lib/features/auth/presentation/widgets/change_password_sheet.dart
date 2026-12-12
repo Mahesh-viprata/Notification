@@ -241,7 +241,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
             label: Text(
               isTelugu ? 'పాస్‌వర్డ్లు చూపించు' : 'Show passwords',
               style: textTheme.bodySmall?.copyWith(
-                color: AppColors.inkSecondary,
+                color: context.palette.inkSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -253,14 +253,14 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.dangerSoft,
+                  color: context.palette.dangerSoft,
                   borderRadius: AppRadii.input,
-                  border: Border.all(color: AppColors.dangerBorder),
+                  border: Border.all(color: context.palette.dangerBorder),
                 ),
                 child: Text(
                   _errorMessage ?? '',
                   style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.dangerDark,
+                    color: context.palette.dangerDark,
                   ),
                 ),
               ),

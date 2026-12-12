@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
-import 'package:finroute_collect/core/theme/app_spacing.dart';
 import 'package:finroute_collect/core/theme/app_typography.dart';
 import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/widgets.dart';
@@ -145,51 +144,57 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
       );
   }
 
-  void _showWeekPicker(
+  Future<void> _showWeekPicker(
     BuildContext context,
     List<LedgerWeek> weeks,
     String? selectedId,
-  ) {
+  ) async {
     final isTelugu = context.isTelugu;
-    unawaited(
-      showAppBottomSheet<void>(
-        context: context,
-        title: isTelugu ? 'వారం ఎంచుకోండి' : 'Select collection week',
-        builder: (sheetCtx) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FinRouteGroupedCard(
-                children: [
-                  for (var i = weeks.length - 1; i >= 0; i--)
-                    _WeekOptionTile(
-                      week: weeks[i],
-                      selected: weeks[i].id == selectedId,
-                      onTap: () {
-                        context.read<LedgerCubit>().selectCollectWeek(
-                          weeks[i].id,
-                        );
-                        Navigator.of(sheetCtx).pop();
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              FinRouteButton(
-                label: context.l10n.actionAddWeek,
-                variant: FinRouteButtonVariant.secondary,
-                icon: LucideIcons.plus,
-                expand: true,
-                onPressed: () {
-                  Navigator.of(sheetCtx).pop();
-                  widget.onOpenAddWeek();
-                },
-              ),
-            ],
-          );
-        },
+    final p = context.palette;
+    final options = <FinRoutePickerOption<String>>[
+      for (var i = weeks.length - 1; i >= 0; i--)
+        FinRoutePickerOption<String>(
+          value: weeks[i].id,
+          label: weeks[i].label,
+          subtitle: weeks[i].date.isNotEmpty ? weeks[i].date : null,
+          icon: LucideIcons.calendar,
+          iconColor: i == weeks.length - 1 ? p.accent : p.slate,
+          iconBg: i == weeks.length - 1 ? p.accentSoft : p.surfaceSubtle,
+          trailingText: i == weeks.length - 1
+              ? (isTelugu ? 'తాజాది' : 'Latest')
+              : null,
+        ),
+    ];
+
+    final picked = await showFinRoutePickerSheet<String>(
+      context: context,
+      title: isTelugu ? 'వారం ఎంచుకోండి' : 'Select collection week',
+      subtitle: isTelugu
+          ? '${weeks.length} వసూలు వారాలు అందుబాటులో ఉన్నాయి'
+          : '${weeks.length} collection weeks available',
+      options: options,
+      selectedValue: selectedId,
+      hasSelection: selectedId != null,
+      searchHint: isTelugu
+          ? 'వారం లేదా తేదీ వెతకండి...'
+          : 'Search week or date...',
+      footer: Builder(
+        builder: (sheetCtx) => FinRouteButton(
+          label: context.l10n.actionAddWeek,
+          variant: FinRouteButtonVariant.secondary,
+          icon: LucideIcons.plus,
+          expand: true,
+          onPressed: () {
+            Navigator.of(sheetCtx).pop();
+            widget.onOpenAddWeek();
+          },
+        ),
       ),
     );
+
+    if (picked != null && context.mounted) {
+      context.read<LedgerCubit>().selectCollectWeek(picked.value);
+    }
   }
 
   @override
@@ -361,10 +366,12 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                                 ),
                                 const SizedBox(height: 6),
                                 InkWell(
-                                  onTap: () => _showWeekPicker(
-                                    context,
-                                    openWeeks,
-                                    activeWeek.id,
+                                  onTap: () => unawaited(
+                                    _showWeekPicker(
+                                      context,
+                                      openWeeks,
+                                      activeWeek.id,
+                                    ),
                                   ),
                                   borderRadius: AppRadii.badge,
                                   child: Container(
@@ -564,7 +571,9 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                                   style: Theme.of(context).textTheme.bodyMedium,
                                   decoration: InputDecoration(
                                     filled: true,
-                                    fillColor: p.surface,
+                                    fillColor: p.isGlass
+                                        ? p.glassSurface
+                                        : p.surface,
                                     hintText: l10n.toolbarSearchPlaceholder,
                                     prefixIcon: Icon(
                                       LucideIcons.search,
@@ -591,8 +600,15 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                                       vertical: 10,
                                     ),
                                     enabledBorder: OutlineInputBorder(
-                                      borderRadius: AppRadii.input,
-                                      borderSide: BorderSide(color: p.rule),
+                                      borderRadius: p.isGlass
+                                          ? BorderRadius.circular(18)
+                                          : AppRadii.input,
+                                      borderSide: BorderSide(
+                                        color: p.isGlass
+                                            ? p.glassBorder
+                                            : p.rule,
+                                        width: p.isGlass ? 1.25 : 1.0,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1032,24 +1048,25 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
         ? widget.customer.name
         : widget.customer.id;
 
+    final corner = p.isGlass ? 22.0 : AppRadii.md;
     final radius = BorderRadius.only(
-      topLeft: widget.isFirstInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
-      topRight: widget.isFirstInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
-      bottomLeft: widget.isLastInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
-      bottomRight: widget.isLastInGroup
-          ? const Radius.circular(AppRadii.md)
-          : Radius.zero,
+      topLeft: widget.isFirstInGroup ? Radius.circular(corner) : Radius.zero,
+      topRight: widget.isFirstInGroup ? Radius.circular(corner) : Radius.zero,
+      bottomLeft: widget.isLastInGroup ? Radius.circular(corner) : Radius.zero,
+      bottomRight: widget.isLastInGroup ? Radius.circular(corner) : Radius.zero,
     );
 
+    final baseRowBg = p.isGlass ? p.glassSurface : p.surface;
+    final paidRowBg = p.isGlass
+        ? Color.alphaBlend(
+            p.paidSoft.withValues(alpha: p.isDark ? 0.28 : 0.44),
+            p.glassSurface,
+          )
+        : p.paidRowTint;
     final rowBg = _justSavedPulse
         ? p.paidSoft
-        : (paidThisWeek ? p.paidRowTint : p.surface);
+        : (paidThisWeek ? paidRowBg : baseRowBg);
+    final rowBorderColor = p.isGlass ? p.glassBorder : p.rule;
     final leftRailColor = paidThisWeek
         ? p.paid
         : (isPaidOff ? p.waiting : Colors.transparent);
@@ -1293,15 +1310,25 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
                         Material(
                           color: paidThisWeek
                               ? p.paid
-                              : (p.isDark ? p.accentSoft : p.ink),
+                              : (p.isDark
+                                    ? p.accentSoft
+                                    : (p.isGlass
+                                          ? const Color(0xD9102A63)
+                                          : p.ink)),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(9),
+                            borderRadius: BorderRadius.circular(
+                              p.isGlass ? 12 : 9,
+                            ),
                             side: paidThisWeek
                                 ? BorderSide.none
                                 : BorderSide(
                                     color: p.isDark
                                         ? p.accentBorder
-                                        : Colors.transparent,
+                                        : (p.isGlass
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.42,
+                                                )
+                                              : Colors.transparent),
                                   ),
                           ),
                           child: InkWell(
@@ -1437,13 +1464,13 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
           color: rowBg,
           borderRadius: radius,
           border: Border(
-            left: BorderSide(color: p.rule),
-            right: BorderSide(color: p.rule),
+            left: BorderSide(color: rowBorderColor),
+            right: BorderSide(color: rowBorderColor),
             top: widget.isFirstInGroup
-                ? BorderSide(color: p.rule)
+                ? BorderSide(color: rowBorderColor)
                 : BorderSide.none,
             bottom: widget.isLastInGroup
-                ? BorderSide(color: p.rule)
+                ? BorderSide(color: rowBorderColor)
                 : BorderSide.none,
           ),
           boxShadow: widget.isFirstInGroup && widget.isLastInGroup
@@ -1574,10 +1601,12 @@ class _FilterChipPill extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: selected ? AppColors.primaryActionGradient : null,
-          color: selected ? null : p.surface,
+          color: selected ? null : (p.isGlass ? p.glassSurface : p.surface),
           borderRadius: AppRadii.badge,
           border: Border.all(
-            color: selected ? Colors.transparent : p.rule,
+            color: selected
+                ? Colors.transparent
+                : (p.isGlass ? p.glassBorder : p.rule),
           ),
           boxShadow: selected ? AppColors.pillShadow : null,
         ),
@@ -1615,6 +1644,46 @@ class _StatusCycleButton extends StatelessWidget {
   final CustomerStatusFilter filter;
   final ValueChanged<CustomerStatusFilter> onSelected;
 
+  Future<void> _openFilterSheet(BuildContext context) async {
+    final l10n = context.l10n;
+    final isTelugu = context.isTelugu;
+    final p = context.palette;
+    final picked = await showFinRouteActionSheet<CustomerStatusFilter>(
+      context: context,
+      title: isTelugu ? 'స్థితి ద్వారా ఫిల్టర్ చేయండి' : 'Filter by status',
+      selectedValue: filter,
+      options: [
+        FinRoutePickerOption<CustomerStatusFilter>(
+          value: CustomerStatusFilter.all,
+          label: l10n.toolbarAllStatuses,
+          subtitle: isTelugu
+              ? 'అన్ని యాక్టివ్ & పూర్తయిన లోన్లు'
+              : 'Show active and paid-off borrowers',
+          dotColor: p.accent,
+        ),
+        FinRoutePickerOption<CustomerStatusFilter>(
+          value: CustomerStatusFilter.active,
+          label: l10n.toolbarActiveOnly,
+          subtitle: isTelugu
+              ? 'ఇంకా బాకీ ఉన్న కస్టమర్లు మాత్రమే'
+              : 'Borrowers with remaining balance',
+          dotColor: p.waiting,
+        ),
+        FinRoutePickerOption<CustomerStatusFilter>(
+          value: CustomerStatusFilter.paidOff,
+          label: l10n.toolbarPaidOffOnly,
+          subtitle: isTelugu
+              ? 'పూర్తిగా చెల్లించిన లోన్లు మాత్రమే'
+              : 'Loans settled in full',
+          dotColor: p.paid,
+        ),
+      ],
+    );
+    if (picked != null) {
+      onSelected(picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -1626,95 +1695,52 @@ class _StatusCycleButton extends StatelessWidget {
       CustomerStatusFilter.paidOff => l10n.statusPaidOff,
     };
 
-    return PopupMenuButton<CustomerStatusFilter>(
-      initialValue: filter,
-      onSelected: onSelected,
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: CustomerStatusFilter.all,
-          child: Text(l10n.toolbarAllStatuses),
-        ),
-        PopupMenuItem(
-          value: CustomerStatusFilter.active,
-          child: Text(l10n.toolbarActiveOnly),
-        ),
-        PopupMenuItem(
-          value: CustomerStatusFilter.paidOff,
-          child: Text(l10n.toolbarPaidOffOnly),
-        ),
-      ],
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: active ? p.accentSoft : p.surface,
-          borderRadius: AppRadii.input,
-          border: Border.all(
-            color: active ? p.accent : p.rule,
+    final triggerRadius = p.isGlass
+        ? BorderRadius.circular(18)
+        : AppRadii.input;
+    return FinRoutePressScale(
+      child: Material(
+        color: active ? p.accentSoft : (p.isGlass ? p.glassSurface : p.surface),
+        shape: RoundedRectangleBorder(
+          borderRadius: triggerRadius,
+          side: BorderSide(
+            color: active ? p.accent : (p.isGlass ? p.glassBorder : p.rule),
+            width: p.isGlass ? 1.25 : 1.0,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              LucideIcons.slidersHorizontal,
-              size: 15,
-              color: active ? p.accent : p.slate,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: active ? p.accent : p.inkSecondary,
-                fontWeight: FontWeight.w600,
+        child: InkWell(
+          onTap: () => unawaited(_openFilterSheet(context)),
+          borderRadius: triggerRadius,
+          child: SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    LucideIcons.slidersHorizontal,
+                    size: 14.5,
+                    color: active ? p.accent : p.slate,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: active ? p.accent : p.inkSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    LucideIcons.chevronsUpDown,
+                    size: 13.5,
+                    color: active ? p.accent : p.slateMuted,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WeekOptionTile extends StatelessWidget {
-  const _WeekOptionTile({
-    required this.week,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final LedgerWeek week;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        color: selected ? p.accentSoft : Colors.transparent,
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                week.date.isNotEmpty
-                    ? '${week.label} (${week.date})'
-                    : week.label,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: selected ? p.accent : p.ink,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
-              ),
-            ),
-            if (selected)
-              Icon(
-                LucideIcons.circleCheck,
-                size: 18,
-                color: p.accent,
-              ),
-          ],
+          ),
         ),
       ),
     );

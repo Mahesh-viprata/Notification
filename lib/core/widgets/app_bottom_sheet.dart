@@ -1,14 +1,18 @@
+import 'dart:ui';
+
 import 'package:finroute_collect/core/l10n/l10n_extensions.dart';
 import 'package:finroute_collect/core/l10n/locale_cubit.dart';
 import 'package:finroute_collect/core/theme/app_colors.dart';
 import 'package:finroute_collect/core/theme/app_radii.dart';
 import 'package:finroute_collect/core/theme/app_spacing.dart';
+import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Displays an adaptive Light/Dark FinRoute modal bottom sheet with drag
-/// handle, title bar, keyboard inset awareness, and safe-area padding.
+/// Displays an adaptive FinRoute modal bottom sheet supporting both Normal and
+/// iPhone Liquid Glass frosted aesthetics, drag handle, title bar, keyboard
+/// inset awareness, and safe-area padding.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required String title,
@@ -28,16 +32,24 @@ Future<T?> showAppBottomSheet<T>({
     useSafeArea: true,
     barrierColor: outerPalette.isDark
         ? const Color(0x99030510)
-        : const Color(0x6617153B),
-    backgroundColor: outerPalette.surface,
+        : const Color(0x5E0B1120),
+    backgroundColor: outerPalette.isGlass
+        ? Colors.transparent
+        : outerPalette.surface,
+    elevation: 0,
     shape: const RoundedRectangleBorder(borderRadius: AppRadii.bottomSheet),
     builder: (sheetContext) {
       return Builder(
         builder: (innerCtx) {
-          innerCtx.watch<LocaleCubit>();
+          try {
+            innerCtx.watch<LocaleCubit>();
+          } on Object {
+            // Allow isolated widget tests without LocaleCubit ancestor.
+          }
           final p = innerCtx.palette;
           final viewInsets = MediaQuery.viewInsetsOf(innerCtx);
           final textTheme = Theme.of(innerCtx).textTheme;
+          final reduceMotion = MediaQuery.disableAnimationsOf(innerCtx);
           final resolvedTitle = titleBuilder != null
               ? titleBuilder(innerCtx)
               : title;
@@ -45,7 +57,7 @@ Future<T?> showAppBottomSheet<T>({
               ? subtitleBuilder(innerCtx)
               : subtitle;
 
-          return Padding(
+          final sheetColumn = Padding(
             padding: EdgeInsets.only(bottom: viewInsets.bottom),
             child: SafeArea(
               top: false,
@@ -66,7 +78,11 @@ Future<T?> showAppBottomSheet<T>({
                           bottom: AppSpacing.sm,
                         ),
                         decoration: BoxDecoration(
-                          color: p.ruleStrong,
+                          color: p.isGlass
+                              ? (p.isDark
+                                    ? Colors.white.withValues(alpha: 0.34)
+                                    : p.slateMuted.withValues(alpha: 0.45))
+                              : p.ruleStrong,
                           borderRadius: AppRadii.badge,
                         ),
                       ),
@@ -109,7 +125,11 @@ Future<T?> showAppBottomSheet<T>({
                               padding: const EdgeInsets.only(left: 8),
                               child: Material(
                                 color: p.surfaceSubtle,
-                                shape: const CircleBorder(),
+                                shape: CircleBorder(
+                                  side: p.isGlass
+                                      ? BorderSide(color: p.glassBorder)
+                                      : BorderSide.none,
+                                ),
                                 child: InkWell(
                                   onTap: () => Navigator.of(innerCtx).pop(),
                                   customBorder: const CircleBorder(),
@@ -147,6 +167,38 @@ Future<T?> showAppBottomSheet<T>({
                 ),
               ),
             ),
+          );
+
+          if (!p.isGlass) return sheetColumn;
+
+          const sheetRadius = BorderRadius.vertical(top: Radius.circular(28));
+          Widget glassContainer = DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.sheetSurface,
+              borderRadius: sheetRadius,
+            ),
+            child: CustomPaint(
+              foregroundPainter: LiquidGlassOpticalPainter(
+                borderRadius: sheetRadius,
+                isDark: p.isDark,
+                strokeWidth: 1.5,
+                rimOpacity: 1.1,
+                glossOpacity: 0.85,
+              ),
+              child: sheetColumn,
+            ),
+          );
+
+          if (!reduceMotion) {
+            glassContainer = BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              child: glassContainer,
+            );
+          }
+
+          return ClipRRect(
+            borderRadius: sheetRadius,
+            child: glassContainer,
           );
         },
       );

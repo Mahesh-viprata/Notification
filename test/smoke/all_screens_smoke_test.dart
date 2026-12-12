@@ -226,4 +226,77 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Smoke: Liquid Glass Light & Dark modes and frosted pickers render cleanly on 360x820',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 820);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final harness = await setupTestAppHarness(
+        initialSession: buildSampleSession(),
+        seedSnapshot: buildRichLedgerSnapshot(),
+        initialPrefs: const {
+          'finroute_theme_mode': 'light',
+          'finroute_ui_style': 'normal',
+        },
+      );
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(const FinRouteApp());
+      await tester.pumpAndSettle();
+
+      // Switch to More -> Preferences & account and toggle Normal -> Glass & Light -> Dark
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      final moreScrollable = find.descendant(
+        of: find.byKey(const ValueKey('more_tab_list')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Change password'),
+        220,
+        scrollable: moreScrollable,
+      );
+      await tester.drag(
+        find.byKey(const ValueKey('more_tab_list')),
+        const Offset(0, -180),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Classic'), findsOneWidget);
+      await tester.tap(find.text('Glass'));
+      await tester.pumpAndSettle();
+      expect(find.text('Frosted'), findsOneWidget);
+
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(find.text('Midnight Glass'), findsOneWidget);
+
+      // Verify Collect + frosted Status filter sheet + Week picker in Glass Dark
+      await tester.tap(find.text('Collect'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('All statuses').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Filter by status'), findsOneWidget);
+      await tester.tap(find.text('Active loans only'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.textContaining('Week').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Select collection week'), findsOneWidget);
+      await tester.tap(find.text('Week 3'));
+      await tester.pumpAndSettle();
+
+      // Traverse Ledger & Cash in Glass Dark
+      await tester.tap(find.text('Ledger'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cash'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
