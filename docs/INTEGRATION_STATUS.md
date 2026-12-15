@@ -20,4 +20,4 @@ All operator-side backend contracts were verified directly against the live prod
 | Full JSON Backup & Exports | 12 tables paginated by 1,000 rows (`finroute-tenant-backup` v1), A4 Landscape PDF, UTF-8 BOM CSV | Verified | **Implemented & tested** (`LedgerExportService`) |
 | Bilingual Guided Tour | 8 chapters EN/తెలుగు (`tourSteps.js`) | Verified | **Implemented & tested** (`GuidedTourCatalog`, `GuidedTourSheet`) |
 
-> **Production Safety Rule:** Do not run write/mutation tests against the live Mani Sunday production account (`rxy659905@gmail.com`). Use read-only verification or a dedicated sandbox tenant account when testing writes.
+> **Production Safety Rule:** Never run write/mutation tests against any live production operator tenant account. Always use read-only verification or a dedicated sandbox/demo tenant account when testing writes.

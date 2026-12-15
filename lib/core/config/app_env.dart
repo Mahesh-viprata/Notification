@@ -18,7 +18,7 @@ abstract final class AppEnv {
 
   static const String appBuild = String.fromEnvironment(
     'APP_BUILD',
-    defaultValue: '1.0.0',
+    defaultValue: '1.0.1',
   );
 
   static bool get isMasterConfigured =>

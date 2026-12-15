@@ -6,7 +6,7 @@
 |---|---|
 | **Application Name** | FinRoute Collect |
 | **Application ID / Package** | `com.finroute.collect` / Dart package `finroute_collect` |
-| **Version** | `1.0.0+1` |
+| **Version** | `1.0.1+2` |
 | **Target Platforms** | Android (`minSdk 24+`) & iOS (mobile-only) |
 | **Framework & Toolchain** | Flutter `>=3.44.0` / Dart `^3.12.2` |
 | **Architecture** | Offline-first layered feature-first (`flutter_bloc` + `get_it` + `go_router` + Drift SQLite + FIFO Outbox + two-tier Supabase) |
@@ -136,7 +136,7 @@
 | iOS `PRODUCT_BUNDLE_IDENTIFIER` | `com.finroute.collect` (test target `com.finroute.collect.RunnerTests`) |
 | Dart package name | `finroute_collect` (`publish_to: 'none'`) |
 | pubspec description | `FinRoute Collect — Offline-first microfinance weekly collection ledger (English & Telugu).` |
-| Version | `1.0.0+1` (`versionName 1.0.0`, `versionCode 1`; iOS `CFBundleShortVersionString=$(FLUTTER_BUILD_NAME)`, `CFBundleVersion=$(FLUTTER_BUILD_NUMBER)`) |
+| Version | `1.0.1+2` (`versionName 1.0.1`, `versionCode 2`; iOS `CFBundleShortVersionString=$(FLUTTER_BUILD_NAME)`, `CFBundleVersion=$(FLUTTER_BUILD_NUMBER)`) |
 | Backend | Existing two-tier Supabase: **Master** project (Edge Functions `tenant-login`, `tenant-session`, `report-error`, `track`; legacy RPC `verify_tenant_login`) + one **Tenant** project per business (ledger tables, RPCs, `period-reports` storage bucket). Tenant URL/anon key/JWT are returned dynamically by `tenant-login`; only the Master URL + publishable key are compiled in. |
 | Parity target | 1:1 functional parity with the production React web app (`Fin-Route-Sub-Product-Frontend`, live at `https://sub-project.fin-route.site/`). Many classes cite the web file they mirror (e.g. `outboxExecutors.js`, `useLedgerCalculations.js`, `password.js`). |
 
@@ -761,7 +761,7 @@ Both return `child` unanimated when `MediaQuery.disableAnimationsOf(context)` is
 | `MASTER_SUPABASE_URL` | `AppEnv.masterSupabaseUrl` | `''` | `AppEnv.normalizedMasterUrl` trims whitespace and strips trailing slashes (`replaceAll(RegExp(r'/+$'), '')`). |
 | `MASTER_SUPABASE_ANON_KEY` | `AppEnv.masterSupabaseAnonKey` | `''` | Public/publishable Master key (`sb_publishable_…`). |
 | `APP_ENV` | `AppEnv.appEnv` | `'production'` | Included in `ErrorReporter` `appVersion` string (`'<appBuild> (<appEnv>)'`). |
-| `APP_BUILD` | `AppEnv.appBuild` | `'1.0.0'` | Included in `ErrorReporter` `appVersion` string. |
+| `APP_BUILD` | `AppEnv.appBuild` | `'1.0.1'` | Included in `ErrorReporter` `appVersion` string. |
 
 `AppEnv.isMasterConfigured` returns `masterSupabaseUrl.trim().isNotEmpty && masterSupabaseAnonKey.trim().isNotEmpty`.
 
@@ -772,7 +772,7 @@ MASTER_SUPABASE_URL=https://YOUR_MASTER_PROJECT.supabase.co
 MASTER_SUPABASE_ANON_KEY=sb_publishable_YOUR_KEY
 
 APP_ENV=production
-APP_BUILD=1.0.0
+APP_BUILD=1.0.1
 ```
 
 #### 1.8.2 Missing / unconfigured environment behavior
@@ -3549,7 +3549,7 @@ The root widget is a `WidgetsBindingObserver` and holds `_activeTenantEmail`.
 | `MASTER_SUPABASE_URL` | `AppEnv.masterSupabaseUrl` | `''` | `normalizedMasterUrl` trims it and strips trailing `/` (regex `/+$`) |
 | `MASTER_SUPABASE_ANON_KEY` | `AppEnv.masterSupabaseAnonKey` | `''` | publishable key only |
 | `APP_ENV` | `AppEnv.appEnv` | `'production'` | sent in `report-error` `appVersion` |
-| `APP_BUILD` | `AppEnv.appBuild` | `'1.0.0'` | sent in `report-error` `appVersion` |
+| `APP_BUILD` | `AppEnv.appBuild` | `'1.0.1'` | sent in `report-error` `appVersion` |
 
 `AppEnv.isMasterConfigured` is true only when both URL and key are non-blank. When it is false:
 

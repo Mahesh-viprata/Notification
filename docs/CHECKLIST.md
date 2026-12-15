@@ -51,3 +51,10 @@
 - [x] **Phase 9 — QA, Launcher Icons & Device Verification**
   - [x] Generated official FinRoute launcher icons across all Android (`mipmap-mdpi` → `xxxhdpi`) and iOS (`AppIcon.appiconset`) sizes
   - [x] Verified `dart format`, `flutter analyze` (0 issues), full `flutter test` suite, and live Android device installation & walkthrough
+- [x] **Phase 10 — v1.0.1 Production Hardening, Bill Receipt Roll UX & Store Release Kit**
+  - [x] 4-mode theme engine (`Normal Light/Dark` + `Liquid Glass Light/Dark`) with GPU-cached titanium backdrop (`Picture.toImageSync`) and Impeller 60fps guardrails
+  - [x] Continuous Village **Bill Receipt Roll** UI (`FinRouteReceiptPerforation` with true transparent carved notches + `FinRouteReceiptSerratedEdge`) across **Collect** & **Ledger → Cards**, with auto-compacting Paid Receipt Stubs (1-tap inline edit & unsaved-edit rollback)
+  - [x] Floating 4-theme **Back to top (`↑`)** orb (`FinRouteScrollToTopButton`) with multi-position scroll guards and automatic hiding on keyboard open & Ledger `Full table`
+  - [x] Security & field suite: Biometric/PIN App Lock (`AppLockCubit`, `FlutterFragmentActivity`, iOS `NSFaceIDUsageDescription`), Vault Privacy Mode (`₹ ••,•••`), Live UPI QR (`UpiQrSheet`), Unpaid Reminder Queue, and Route Summary Share
+  - [x] Android & iOS release hardening (`proguard-rules.pro`, Android 12+ `data_extraction_rules.xml`, release `usesCleartextTraffic="false"`, adaptive icons, Android 12+ splash, `android/key.properties.example`, Android 16 status bar polish, iOS `NSFaceIDUsageDescription` + `ITSAppUsesNonExemptEncryption=false` + `upi` scheme)
+  - [x] Complete release docs, compliance policies, CI & store kits: `CHANGELOG.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/PRIVACY_POLICY.md`, `docs/ACCOUNT_DELETION.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT_OVERVIEW.md`, `tool/verify_release.dart`, `.github/workflows/ci.yml`, and Option A & Option B Play Store graphic kits (103/103 automated tests passing)

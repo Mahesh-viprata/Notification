@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSApplicationQueriesSchemes</key>
@@ -31,7 +33,10 @@
 		<string>tel</string>
 		<string>https</string>
 		<string>whatsapp</string>
+		<string>upi</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock FinRoute Collect quickly and protect your route collection ledger with Face ID.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

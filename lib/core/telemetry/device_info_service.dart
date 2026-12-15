@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:finroute_collect/core/config/app_env.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// Resolves human-readable device and app build metadata for `tenant-login`
@@ -12,7 +13,7 @@ class DeviceInfoService {
   final DeviceInfoPlugin _deviceInfo;
 
   String _cachedDeviceLabel = 'FinRoute Mobile';
-  String _cachedAppVersion = '1.0.0';
+  String _cachedAppVersion = AppEnv.appBuild;
 
   String get deviceLabel => _cachedDeviceLabel;
   String get appVersion => _cachedAppVersion;
