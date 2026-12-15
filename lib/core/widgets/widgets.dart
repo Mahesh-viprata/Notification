@@ -9,6 +9,7 @@ export 'finroute_glass.dart';
 export 'finroute_logo.dart';
 export 'finroute_motion.dart';
 export 'finroute_picker.dart';
+export 'finroute_receipt_roll.dart';
 export 'finroute_surface_kit.dart';
 export 'finroute_text_field.dart';
 export 'language_toggle.dart';

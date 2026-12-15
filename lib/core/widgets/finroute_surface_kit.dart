@@ -8,6 +8,7 @@ import 'package:finroute_collect/core/utils/formatters.dart';
 import 'package:finroute_collect/core/widgets/finroute_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Signature Obsidian Black & Brushed Champagne Gold luxury card (Amex Black /
 /// CRED aesthetic) with beveled gold metallic foil border, brushed satin sheen,
@@ -886,6 +887,169 @@ class FinRouteIconBadge extends StatelessWidget {
         ),
       ),
       child: Icon(icon, size: iconSize, color: fg),
+    );
+  }
+}
+
+/// Floating Back-to-Top tactile orb that listens solely to [controller] so
+/// scrolling long route lists never triggers parent rebuilds.
+///
+/// Appears smoothly once scrolled past [threshold], hides automatically while
+/// the soft keyboard is open, and glides back to offset `0` on tap.
+class FinRouteScrollToTopButton extends StatefulWidget {
+  const FinRouteScrollToTopButton({
+    required this.controller,
+    required this.onTap,
+    required this.tooltip,
+    super.key,
+    this.threshold = 260,
+    this.enabled = true,
+  });
+
+  final ScrollController controller;
+  final VoidCallback onTap;
+  final String tooltip;
+  final double threshold;
+  final bool enabled;
+
+  @override
+  State<FinRouteScrollToTopButton> createState() =>
+      _FinRouteScrollToTopButtonState();
+}
+
+class _FinRouteScrollToTopButtonState extends State<FinRouteScrollToTopButton> {
+  bool _scrolledDown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onScroll);
+    _scrolledDown = _isPastThreshold(widget.controller);
+  }
+
+  @override
+  void didUpdateWidget(covariant FinRouteScrollToTopButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onScroll);
+      widget.controller.addListener(_onScroll);
+    }
+    _scrolledDown = _isPastThreshold(widget.controller);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  bool _isPastThreshold(ScrollController ctrl) {
+    return ctrl.hasClients &&
+        ctrl.positions.length == 1 &&
+        ctrl.offset > widget.threshold;
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    final next = _isPastThreshold(widget.controller);
+    if (next != _scrolledDown) {
+      setState(() => _scrolledDown = next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final visible = widget.enabled && _scrolledDown && !keyboardOpen;
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+
+    final Widget orb;
+    if (p.isGlass) {
+      orb = FinRouteGlassPill(
+        borderRadius: BorderRadius.circular(999),
+        tintColor: p.isDark ? const Color(0xCC121A2C) : const Color(0xE8FFFFFF),
+        rimTint: p.isDark ? AppColors.goldHighlight : Colors.white,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: widget.onTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                LucideIcons.arrowUp,
+                size: 19,
+                color: p.isDark ? Colors.white : p.ink,
+              ),
+            ),
+          ),
+        ),
+      );
+    } else {
+      final bg = p.isDark ? const Color(0xFF1A253D) : const Color(0xFF121724);
+      final rim = p.isDark ? p.accentBorder : AppColors.vaultBorder;
+      orb = DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: p.isDark
+                  ? const Color(0x66000000)
+                  : const Color(0x360B1120),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: bg,
+          shape: CircleBorder(side: BorderSide(color: rim, width: 1.15)),
+          child: InkWell(
+            onTap: widget.onTap,
+            customBorder: const CircleBorder(),
+            splashColor: AppColors.goldHighlight.withValues(alpha: 0.18),
+            child: const SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(
+                LucideIcons.arrowUp,
+                size: 19,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return IgnorePointer(
+      ignoring: !visible,
+      child: Semantics(
+        button: true,
+        label: widget.tooltip,
+        child: AnimatedOpacity(
+          opacity: visible ? 1.0 : 0.0,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: AnimatedScale(
+            scale: visible ? 1.0 : 0.78,
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: Tooltip(
+              message: widget.tooltip,
+              child: FinRoutePressScale(
+                enabled: visible,
+                child: orb,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -72,17 +72,14 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
   }
 
   void _focusNext(int currentIndex, int totalCount) {
-    final nextIdx = currentIndex + 1;
-    if (nextIdx >= totalCount) {
-      FocusScope.of(context).unfocus();
-      return;
+    for (var nextIdx = currentIndex + 1; nextIdx < totalCount; nextIdx++) {
+      final nextNode = _cardFocusNodes[nextIdx];
+      if (nextNode != null && nextNode.canRequestFocus) {
+        nextNode.requestFocus();
+        return;
+      }
     }
-    final nextNode = _cardFocusNodes[nextIdx];
-    if (nextNode != null && nextNode.canRequestFocus) {
-      nextNode.requestFocus();
-    } else {
-      FocusScope.of(context).unfocus();
-    }
+    FocusScope.of(context).unfocus();
   }
 
   Future<void> _jumpToNextUnpaid({
@@ -105,7 +102,7 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
     }
     final ctrl = widget.scrollController;
     if (ctrl != null && ctrl.hasClients) {
-      final targetOffset = (210.0 + flatEntryIndex * 66.0).clamp(
+      final targetOffset = (210.0 + flatEntryIndex * 92.0).clamp(
         0.0,
         ctrl.position.maxScrollExtent,
       );
@@ -397,7 +394,13 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
               _CollectCustomerItem(
                 cust,
                 visibleCardIndex,
-                isFirstInGroup: i == 0,
+                orderInVillage: i + 1,
+                isRollTop: i == 0 && !showSectionHeader,
+                showTopPerforation: i > 0 || showSectionHeader,
+                prevRowIsHeader: i == 0 && showSectionHeader,
+                prevRowPaid:
+                    i > 0 &&
+                    visibleCustomers[i - 1].paymentForWeek(activeWeek.id) > 0,
                 isLastInGroup: i == visibleCustomers.length - 1,
               ),
             );
@@ -576,7 +579,7 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                                     alignment: Alignment.centerLeft,
                                     child: AnimatedRupeeText(
                                       amount: totalWeekCollected,
-                                      decimal: true,
+                                      decimal: totalWeekCollected % 1 != 0,
                                       fontSize: 25,
                                       color: Colors.white,
                                     ),
@@ -753,106 +756,121 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                         Row(
                           children: [
                             Expanded(
-                              child: p.isGlass
-                                  ? FinRouteGlassPill(
-                                      borderRadius: BorderRadius.circular(20),
-                                      child: SizedBox(
-                                        height: 44,
-                                        child: TextField(
-                                          controller: _searchCtrl,
-                                          onChanged: (v) => context
-                                              .read<LedgerCubit>()
-                                              .setSearchQuery(v),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodyMedium,
-                                          decoration: InputDecoration(
-                                            filled: false,
-                                            hintText:
-                                                l10n.toolbarSearchPlaceholder,
-                                            prefixIcon: Icon(
-                                              LucideIcons.search,
-                                              size: 17,
-                                              color: p.slate,
-                                            ),
-                                            suffixIcon:
-                                                state.searchQuery.isNotEmpty
-                                                ? IconButton(
-                                                    onPressed: () {
-                                                      _searchCtrl.clear();
-                                                      context
-                                                          .read<LedgerCubit>()
-                                                          .setSearchQuery('');
-                                                    },
-                                                    icon: Icon(
-                                                      LucideIcons.x,
-                                                      size: 16,
-                                                      color: p.slate,
-                                                    ),
-                                                  )
-                                                : null,
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                  horizontal: 12,
-                                                  vertical: 11,
+                              child: Builder(
+                                builder: (ctx) {
+                                  final isCompact =
+                                      MediaQuery.sizeOf(ctx).width < 390;
+                                  final searchHint = isCompact
+                                      ? (isTelugu
+                                            ? 'కస్టమర్ వెతకండి...'
+                                            : 'Search borrower...')
+                                      : l10n.toolbarSearchPlaceholder;
+                                  return p.isGlass
+                                      ? FinRouteGlassPill(
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                          child: SizedBox(
+                                            height: 44,
+                                            child: TextField(
+                                              controller: _searchCtrl,
+                                              onChanged: (v) => context
+                                                  .read<LedgerCubit>()
+                                                  .setSearchQuery(v),
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodyMedium,
+                                              decoration: InputDecoration(
+                                                filled: false,
+                                                hintText: searchHint,
+                                                prefixIcon: Icon(
+                                                  LucideIcons.search,
+                                                  size: 17,
+                                                  color: p.slate,
                                                 ),
-                                            border: InputBorder.none,
-                                            enabledBorder: InputBorder.none,
-                                            focusedBorder: InputBorder.none,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : SizedBox(
-                                      height: 44,
-                                      child: TextField(
-                                        controller: _searchCtrl,
-                                        onChanged: (v) => context
-                                            .read<LedgerCubit>()
-                                            .setSearchQuery(v),
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                        decoration: InputDecoration(
-                                          filled: true,
-                                          fillColor: p.surface,
-                                          hintText:
-                                              l10n.toolbarSearchPlaceholder,
-                                          prefixIcon: Icon(
-                                            LucideIcons.search,
-                                            size: 17,
-                                            color: p.slate,
-                                          ),
-                                          suffixIcon:
-                                              state.searchQuery.isNotEmpty
-                                              ? IconButton(
-                                                  onPressed: () {
-                                                    _searchCtrl.clear();
-                                                    context
-                                                        .read<LedgerCubit>()
-                                                        .setSearchQuery('');
-                                                  },
-                                                  icon: Icon(
-                                                    LucideIcons.x,
-                                                    size: 16,
-                                                    color: p.slate,
-                                                  ),
-                                                )
-                                              : null,
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 10,
+                                                suffixIcon:
+                                                    state.searchQuery.isNotEmpty
+                                                    ? IconButton(
+                                                        onPressed: () {
+                                                          _searchCtrl.clear();
+                                                          context
+                                                              .read<
+                                                                LedgerCubit
+                                                              >()
+                                                              .setSearchQuery(
+                                                                '',
+                                                              );
+                                                        },
+                                                        icon: Icon(
+                                                          LucideIcons.x,
+                                                          size: 16,
+                                                          color: p.slate,
+                                                        ),
+                                                      )
+                                                    : null,
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                      vertical: 11,
+                                                    ),
+                                                border: InputBorder.none,
+                                                enabledBorder: InputBorder.none,
+                                                focusedBorder: InputBorder.none,
                                               ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: AppRadii.input,
-                                            borderSide: BorderSide(
-                                              color: p.rule,
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                    ),
+                                        )
+                                      : SizedBox(
+                                          height: 44,
+                                          child: TextField(
+                                            controller: _searchCtrl,
+                                            onChanged: (v) => context
+                                                .read<LedgerCubit>()
+                                                .setSearchQuery(v),
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
+                                            decoration: InputDecoration(
+                                              filled: true,
+                                              fillColor: p.surface,
+                                              hintText: searchHint,
+                                              prefixIcon: Icon(
+                                                LucideIcons.search,
+                                                size: 17,
+                                                color: p.slate,
+                                              ),
+                                              suffixIcon:
+                                                  state.searchQuery.isNotEmpty
+                                                  ? IconButton(
+                                                      onPressed: () {
+                                                        _searchCtrl.clear();
+                                                        context
+                                                            .read<LedgerCubit>()
+                                                            .setSearchQuery('');
+                                                      },
+                                                      icon: Icon(
+                                                        LucideIcons.x,
+                                                        size: 16,
+                                                        color: p.slate,
+                                                      ),
+                                                    )
+                                                  : null,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 10,
+                                                  ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderRadius: AppRadii.input,
+                                                borderSide: BorderSide(
+                                                  color: p.rule,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                },
+                              ),
                             ),
                             const SizedBox(width: 8),
                             _StatusCycleButton(
@@ -865,82 +883,94 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                         ),
                         const SizedBox(height: 8),
                         SizedBox(
-                          height: 33,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              _FilterChipPill(
-                                label: l10n.quickCollectUnpaid,
-                                icon: LucideIcons.clock,
-                                selected: _unpaidOnlyThisWeek,
-                                onTap: () => setState(
-                                  () => _unpaidOnlyThisWeek =
-                                      !_unpaidOnlyThisWeek,
-                                ),
-                              ),
-                              if (firstUnpaidEntryIndex != null &&
-                                  firstUnpaidCardIndex != null) ...[
-                                const SizedBox(width: 6),
+                          height: 34,
+                          child: ShaderMask(
+                            shaderCallback: (bounds) => const LinearGradient(
+                              stops: [0.0, 0.90, 1.0],
+                              colors: [
+                                Colors.white,
+                                Colors.white,
+                                Colors.transparent,
+                              ],
+                            ).createShader(bounds),
+                            blendMode: BlendMode.dstIn,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.only(right: 20),
+                              children: [
                                 _FilterChipPill(
-                                  label: isTelugu
-                                      ? 'తదుపరి బాకీ'
-                                      : 'Next unpaid',
-                                  icon: LucideIcons.arrowDownRight,
-                                  selected: false,
-                                  onTap: () => unawaited(
-                                    _jumpToNextUnpaid(
-                                      flatEntryIndex: firstUnpaidEntryIndex!,
-                                      cardIndex: firstUnpaidCardIndex!,
-                                    ),
+                                  label: l10n.quickCollectUnpaid,
+                                  icon: LucideIcons.clock,
+                                  selected: _unpaidOnlyThisWeek,
+                                  onTap: () => setState(
+                                    () => _unpaidOnlyThisWeek =
+                                        !_unpaidOnlyThisWeek,
                                   ),
                                 ),
-                              ],
-                              if (unpaidWithWhatsApp.isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                _FilterChipPill(
-                                  label: isTelugu
-                                      ? 'రిమైండ్ (${unpaidWithWhatsApp.length})'
-                                      : 'Remind (${unpaidWithWhatsApp.length})',
-                                  icon: LucideIcons.send,
-                                  selected: false,
-                                  onTap: () => unawaited(
-                                    UnpaidReminderQueueSheet.show(
-                                      context,
-                                      unpaidCustomers: unpaidWithWhatsApp,
-                                      activeWeek: activeWeek,
-                                      previousWeek: prevWeek,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              if (villages.isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                _FilterChipPill(
-                                  label: l10n.toolbarAllVillages,
-                                  selected: state.villageFilter == 'all',
-                                  onTap: () => context
-                                      .read<LedgerCubit>()
-                                      .setVillageFilter('all'),
-                                ),
-                                for (final v in villages) ...[
+                                if (firstUnpaidEntryIndex != null &&
+                                    firstUnpaidCardIndex != null) ...[
                                   const SizedBox(width: 6),
                                   _FilterChipPill(
-                                    label: v.name,
-                                    icon: LucideIcons.mapPin,
-                                    selected: state.villageFilter == v.rowId,
-                                    onTap: () {
-                                      final next =
-                                          state.villageFilter == v.rowId
-                                          ? 'all'
-                                          : v.rowId;
-                                      context
-                                          .read<LedgerCubit>()
-                                          .setVillageFilter(next);
-                                    },
+                                    label: isTelugu
+                                        ? 'తదుపరి బాకీ'
+                                        : 'Next unpaid',
+                                    icon: LucideIcons.arrowDownRight,
+                                    selected: false,
+                                    onTap: () => unawaited(
+                                      _jumpToNextUnpaid(
+                                        flatEntryIndex: firstUnpaidEntryIndex!,
+                                        cardIndex: firstUnpaidCardIndex!,
+                                      ),
+                                    ),
                                   ),
                                 ],
+                                if (unpaidWithWhatsApp.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  _FilterChipPill(
+                                    label: isTelugu
+                                        ? 'రిమైండ్ (${unpaidWithWhatsApp.length})'
+                                        : 'Remind (${unpaidWithWhatsApp.length})',
+                                    icon: LucideIcons.send,
+                                    selected: false,
+                                    onTap: () => unawaited(
+                                      UnpaidReminderQueueSheet.show(
+                                        context,
+                                        unpaidCustomers: unpaidWithWhatsApp,
+                                        activeWeek: activeWeek,
+                                        previousWeek: prevWeek,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (villages.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  _FilterChipPill(
+                                    label: l10n.toolbarAllVillages,
+                                    selected: state.villageFilter == 'all',
+                                    onTap: () => context
+                                        .read<LedgerCubit>()
+                                        .setVillageFilter('all'),
+                                  ),
+                                  for (final v in villages) ...[
+                                    const SizedBox(width: 6),
+                                    _FilterChipPill(
+                                      label: v.name,
+                                      icon: LucideIcons.mapPin,
+                                      selected: state.villageFilter == v.rowId,
+                                      onTap: () {
+                                        final next =
+                                            state.villageFilter == v.rowId
+                                            ? 'all'
+                                            : v.rowId;
+                                        context
+                                            .read<LedgerCubit>()
+                                            .setVillageFilter(next);
+                                      },
+                                    ),
+                                  ],
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -998,7 +1028,11 @@ class _QuickCollectTabState extends State<QuickCollectTab> {
                           activeWeek: activeWeek,
                           previousWeek: prevWeek,
                           focusNode: _focusNodeFor(custItem.flatIndex),
-                          isFirstInGroup: custItem.isFirstInGroup,
+                          orderInVillage: custItem.orderInVillage,
+                          isRollTop: custItem.isRollTop,
+                          showTopPerforation: custItem.showTopPerforation,
+                          prevRowIsHeader: custItem.prevRowIsHeader,
+                          prevRowPaid: custItem.prevRowPaid,
                           isLastInGroup: custItem.isLastInGroup,
                           swipeQuickPayAmount:
                               swipePayAmt > 0 && swipePayAmt != currPaid
@@ -1082,13 +1116,21 @@ final class _CollectCustomerItem extends _CollectListItem {
   const _CollectCustomerItem(
     this.customer,
     this.flatIndex, {
-    required this.isFirstInGroup,
+    required this.orderInVillage,
+    required this.isRollTop,
+    required this.showTopPerforation,
+    required this.prevRowIsHeader,
+    required this.prevRowPaid,
     required this.isLastInGroup,
   });
 
   final LedgerCustomer customer;
   final int flatIndex;
-  final bool isFirstInGroup;
+  final int orderInVillage;
+  final bool isRollTop;
+  final bool showTopPerforation;
+  final bool prevRowIsHeader;
+  final bool prevRowPaid;
   final bool isLastInGroup;
 }
 
@@ -1107,106 +1149,122 @@ class _VillageEditorialHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final isTelugu = context.isTelugu;
     final p = context.palette;
+    final topRadius = Radius.circular(p.isGlass ? 20 : 16);
+    final borderColor = FinRouteReceiptColors.rollBorder(p);
+    final headerBg = FinRouteReceiptColors.headerSurface(p);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 10, 0, 6),
-      child: Row(
-        children: [
-          Icon(
-            LucideIcons.mapPin,
-            size: 14,
-            color: p.accent,
+      padding: EdgeInsets.only(top: showSwipeHint ? 8 : 2),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 8),
+        decoration: BoxDecoration(
+          color: headerBg,
+          borderRadius: BorderRadius.vertical(top: topRadius),
+          border: Border(
+            top: BorderSide(color: borderColor),
+            left: BorderSide(color: borderColor),
+            right: BorderSide(color: borderColor),
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    section.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: p.ink,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.15,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              LucideIcons.mapPin,
+              size: 14,
+              color: p.accent,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      section.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: p.ink,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.15,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.accentSoft,
-                    borderRadius: AppRadii.badge,
-                  ),
-                  child: Text(
-                    '${section.customers.length}',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 11,
-                      color: p.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (showSwipeHint) ...[
                   const SizedBox(width: 6),
-                  Icon(
-                    LucideIcons.arrowLeftRight,
-                    size: 12,
-                    color: p.slateMuted,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.accentSoft,
+                      borderRadius: AppRadii.badge,
+                    ),
+                    child: Text(
+                      '${section.customers.length}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        color: p.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
+                  if (showSwipeHint) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      LucideIcons.arrowLeftRight,
+                      size: 12,
+                      color: p.slateMuted,
+                    ),
+                  ],
                 ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${isTelugu ? 'వారం' : 'Wk'} ${CurrencyFormatter.formatInr(section.weekCollected)}',
+                  style: AppTypography.amount(
+                    context,
+                    fontSize: 11,
+                    color: p.paidDark,
+                  ),
+                ),
+                Text(
+                  '${isTelugu ? 'బాకీ' : 'Due'} ${CurrencyFormatter.formatInr(section.balanceDue)}',
+                  style: AppTypography.amount(
+                    context,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: p.slate,
+                  ),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${isTelugu ? 'వారం' : 'Wk'} ${CurrencyFormatter.formatInr(section.weekCollected)}',
-                style: AppTypography.amount(
-                  context,
-                  fontSize: 11,
-                  color: p.paidDark,
-                ),
-              ),
-              Text(
-                '${isTelugu ? 'బాకీ' : 'Due'} ${CurrencyFormatter.formatInr(section.balanceDue)}',
-                style: AppTypography.amount(
-                  context,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.slate,
+            if (onAddCustomer != null) ...[
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: onAddCustomer,
+                borderRadius: BorderRadius.circular(9),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: p.isGlass ? p.glassSurface : p.surface,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Icon(
+                    LucideIcons.userPlus,
+                    size: 13.5,
+                    color: p.accent,
+                  ),
                 ),
               ),
             ],
-          ),
-          if (onAddCustomer != null) ...[
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: onAddCustomer,
-              borderRadius: BorderRadius.circular(9),
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: p.rule),
-                ),
-                child: Icon(
-                  LucideIcons.userPlus,
-                  size: 14,
-                  color: p.accent,
-                ),
-              ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1218,7 +1276,11 @@ class _QuickPaymentRow extends StatefulWidget {
     required this.activeWeek,
     required this.previousWeek,
     required this.focusNode,
-    required this.isFirstInGroup,
+    required this.orderInVillage,
+    required this.isRollTop,
+    required this.showTopPerforation,
+    required this.prevRowIsHeader,
+    required this.prevRowPaid,
     required this.isLastInGroup,
     required this.onSavePayment,
     required this.onAdvanceFocus,
@@ -1236,7 +1298,11 @@ class _QuickPaymentRow extends StatefulWidget {
   final LedgerWeek activeWeek;
   final LedgerWeek? previousWeek;
   final FocusNode focusNode;
-  final bool isFirstInGroup;
+  final int orderInVillage;
+  final bool isRollTop;
+  final bool showTopPerforation;
+  final bool prevRowIsHeader;
+  final bool prevRowPaid;
   final bool isLastInGroup;
   final double? swipeQuickPayAmount;
   final VoidCallback? onSwipeQuickPay;
@@ -1255,6 +1321,8 @@ class _QuickPaymentRow extends StatefulWidget {
 class _QuickPaymentRowState extends State<_QuickPaymentRow> {
   late final TextEditingController _ctrl;
   bool _justSavedPulse = false;
+  bool _isFocused = false;
+  bool _editingPaid = false;
   Timer? _pulseTimer;
 
   double get _currentWeekPaid => widget.customer.paymentForWeek(
@@ -1267,11 +1335,18 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
     _ctrl = TextEditingController(
       text: CurrencyFormatter.formatEditable(_currentWeekPaid),
     );
+    _isFocused = widget.focusNode.hasFocus;
+    widget.focusNode.addListener(_handleFocusChange);
   }
 
   @override
   void didUpdateWidget(covariant _QuickPaymentRow oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode.removeListener(_handleFocusChange);
+      widget.focusNode.addListener(_handleFocusChange);
+      _isFocused = widget.focusNode.hasFocus;
+    }
     final oldAmt = oldWidget.customer.paymentForWeek(oldWidget.activeWeek.id);
     final newAmt = _currentWeekPaid;
     if (oldAmt != newAmt && !widget.focusNode.hasFocus) {
@@ -1279,8 +1354,42 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
     }
   }
 
+  void _handleFocusChange() {
+    if (!mounted) return;
+    final focused = widget.focusNode.hasFocus;
+    if (focused != _isFocused) {
+      setState(() {
+        _isFocused = focused;
+        if (!focused) {
+          if (_editingPaid) {
+            _ctrl.text = CurrencyFormatter.formatEditable(_currentWeekPaid);
+          }
+          _editingPaid = false;
+        }
+      });
+    }
+  }
+
+  void _openPaidInlineEditor() {
+    unawaited(HapticFeedback.selectionClick());
+    final currentText = CurrencyFormatter.formatEditable(_currentWeekPaid);
+    _ctrl
+      ..text = currentText
+      ..selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: currentText.length,
+      );
+    setState(() => _editingPaid = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.focusNode.canRequestFocus) {
+        widget.focusNode.requestFocus();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    widget.focusNode.removeListener(_handleFocusChange);
     _pulseTimer?.cancel();
     _ctrl.dispose();
     super.dispose();
@@ -1301,6 +1410,9 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
       unawaited(HapticFeedback.lightImpact());
       _triggerSavedPulse();
       widget.onSavePayment(safe);
+    }
+    if (_editingPaid && mounted) {
+      setState(() => _editingPaid = false);
     }
     if (advance) {
       widget.onAdvanceFocus();
@@ -1334,183 +1446,114 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
         ? widget.customer.name
         : widget.customer.id;
 
-    final corner = p.isGlass ? 22.0 : AppRadii.md;
-    final radius = BorderRadius.only(
-      topLeft: widget.isFirstInGroup ? Radius.circular(corner) : Radius.zero,
-      topRight: widget.isFirstInGroup ? Radius.circular(corner) : Radius.zero,
-      bottomLeft: widget.isLastInGroup ? Radius.circular(corner) : Radius.zero,
-      bottomRight: widget.isLastInGroup ? Radius.circular(corner) : Radius.zero,
-    );
-
-    final baseRowBg = p.isGlass ? p.glassSurface : p.surface;
-    final paidRowBg = p.isGlass
+    final baseStubBg = p.isGlass ? p.glassSurface : p.surface;
+    final paidStubBg = p.isGlass
         ? Color.alphaBlend(
-            p.paid.withValues(alpha: p.isDark ? 0.22 : 0.15),
+            p.paid.withValues(alpha: p.isDark ? 0.19 : 0.13),
             p.glassSurface,
           )
         : p.paidRowTint;
-    final rowBg = _justSavedPulse
+    final stubBg = _justSavedPulse
         ? p.paidSoft
-        : (paidThisWeek ? paidRowBg : baseRowBg);
-    final rowBorderColor = p.isGlass ? p.glassBorder : p.rule;
-    final leftRailColor = paidThisWeek
-        ? p.paid
-        : (isPaidOff ? p.waiting : Colors.transparent);
+        : (paidThisWeek ? paidStubBg : baseStubBg);
+    final borderColor = FinRouteReceiptColors.rollBorder(p);
 
-    final innerRow = DecoratedBox(
-      decoration: BoxDecoration(
-        color: rowBg,
-        border: Border(
-          left: BorderSide(color: leftRailColor, width: 3),
-        ),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!widget.isFirstInGroup)
-              const Divider(height: 1, indent: 56, endIndent: 14),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 14, 11),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header: Enterprise Squircle Monogram + Name/Meta + Balance
-                  InkWell(
+    // Compact Stamped Paid Receipt (~66dp) unless operator tapped to edit.
+    final compactPaidView = paidThisWeek && !_editingPaid && !_isFocused;
+
+    final Widget stubContent;
+    if (compactPaidView) {
+      stubContent = DecoratedBox(
+        decoration: BoxDecoration(color: stubBg),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+            child: Row(
+              children: [
+                // Compact emerald Paid receipt stamp
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: p.paidSoft,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: p.paidBorder),
+                  ),
+                  child: Icon(
+                    LucideIcons.check,
+                    size: 15,
+                    color: p.paid,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
                     onTap: widget.onOpenDetails,
                     onLongPress: widget.onLongPress,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Row(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        FinRouteAvatar(
-                          name: displayName,
-                          size: 34,
-                          settled: paidThisWeek || isPaidOff,
-                          showPaidBadge: paidThisWeek,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      displayName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.titleSmall?.copyWith(
-                                        fontSize: 14.5,
-                                        color: p.ink,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    LucideIcons.chevronRight,
-                                    size: 13.5,
-                                    color: p.slateMuted,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2.5),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 3,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    widget.customer.id,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontSize: 10.5,
-                                      color: p.slate,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (widget.onCall != null)
-                                    InkWell(
-                                      onTap: widget.onCall,
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(3),
-                                        decoration: BoxDecoration(
-                                          color: p.accentSoft,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          LucideIcons.phone,
-                                          size: 11,
-                                          color: p.accent,
-                                        ),
-                                      ),
-                                    ),
-                                  if (paidThisWeek)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 1.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: p.paidSoft,
-                                        borderRadius: AppRadii.badge,
-                                        border: Border.all(color: p.paidBorder),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            LucideIcons.check,
-                                            size: 10.5,
-                                            color: p.paid,
-                                          ),
-                                          const SizedBox(width: 2.5),
-                                          Text(
-                                            CurrencyFormatter.formatInr(
-                                              _currentWeekPaid,
-                                            ),
-                                            style: AppTypography.amount(
-                                              context,
-                                              fontSize: 10.5,
-                                              color: p.paidDark,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Row(
                           children: [
-                            Text(
-                              CurrencyFormatter.formatInr(balance),
-                              style: AppTypography.amount(
-                                context,
-                                fontSize: 15,
-                                color: balance > 0 ? p.ink : p.paid,
+                            Flexible(
+                              child: Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontSize: 14.5,
+                                  color: p.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            if (isPaidOff) ...[
-                              const SizedBox(height: 3),
-                              const StatusPill(tone: LoanStatusTone.paidOff),
-                            ] else ...[
-                              const SizedBox(height: 1),
-                              Text(
-                                isTelugu ? 'బాకీ' : 'Due',
+                            const SizedBox(width: 2),
+                            Icon(
+                              LucideIcons.chevronRight,
+                              size: 13.5,
+                              color: p.slateMuted,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Text(
+                              '#${widget.orderInVillage}',
+                              style: AppTypography.amount(
+                                context,
+                                fontSize: 10.5,
+                                color: p.paidDark,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                widget.customer.id,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: textTheme.labelSmall?.copyWith(
-                                  fontSize: 10,
-                                  color: p.slateMuted,
-                                  fontWeight: FontWeight.w500,
+                                  fontSize: 10.5,
+                                  color: p.slate,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (widget.onCall != null) ...[
+                              const SizedBox(width: 6),
+                              InkWell(
+                                onTap: widget.onCall,
+                                borderRadius: BorderRadius.circular(6),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2.5),
+                                  child: Icon(
+                                    LucideIcons.phone,
+                                    size: 12,
+                                    color: p.accent,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1519,197 +1562,457 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 8),
-
-                  // Unified Enterprise Payment Entry Capsule (Input + Embedded Save)
-                  Container(
-                    height: 42,
-                    padding: const EdgeInsets.only(left: 12, right: 4),
-                    decoration: BoxDecoration(
-                      color: paidThisWeek ? p.paidSoft : p.surfaceInput,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: paidThisWeek ? p.paidBorder : p.ruleStrong,
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 1-tap Paid Stamp Pill -> expands inline editor
+                    InkWell(
+                      onTap: _openPaidInlineEditor,
+                      borderRadius: AppRadii.badge,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.isDark ? p.paidSoft : p.surface,
+                          borderRadius: AppRadii.badge,
+                          border: Border.all(color: p.paidBorder),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              CurrencyFormatter.formatInr(_currentWeekPaid),
+                              style: AppTypography.amount(
+                                context,
+                                fontSize: 13,
+                                color: p.paidDark,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              LucideIcons.pencil,
+                              size: 10.5,
+                              color: p.paid,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Text(
-                          '₹',
-                          style: AppTypography.amount(
-                            context,
-                            fontSize: 14.5,
-                            color: paidThisWeek ? p.paidDark : p.slate,
+                    const SizedBox(height: 3),
+                    if (isPaidOff)
+                      InkWell(
+                        onTap: widget.onRenew,
+                        child: Text(
+                          l10n.actionRenewLoan,
+                          style: textTheme.labelSmall?.copyWith(
+                            fontSize: 10.5,
+                            color: p.waitingDark,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: TextField(
-                            controller: _ctrl,
-                            focusNode: widget.focusNode,
-                            textAlign: TextAlign.right,
-                            textInputAction: TextInputAction.next,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^\d*\.?\d{0,2}$'),
+                      )
+                    else
+                      Text(
+                        '${isTelugu ? 'బాకీ' : 'Bal'} ${CurrencyFormatter.formatInr(balance)}',
+                        style: AppTypography.amount(
+                          context,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: p.slate,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      final railColor = _isFocused
+          ? p.accent
+          : (paidThisWeek
+                ? p.paid
+                : (isPaidOff ? p.waiting : Colors.transparent));
+
+      stubContent = DecoratedBox(
+        decoration: BoxDecoration(
+          color: _isFocused && !paidThisWeek
+              ? Color.alphaBlend(
+                  p.accent.withValues(alpha: p.isDark ? 0.08 : 0.03),
+                  stubBg,
+                )
+              : stubBg,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(13, 9, 13, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Row 1: Compact Stop Number + Borrower Name/Meta + Due Balance
+                    InkWell(
+                      onTap: widget.onOpenDetails,
+                      onLongPress: widget.onLongPress,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _isFocused
+                                  ? p.accentSoft
+                                  : (paidThisWeek
+                                        ? p.paidSoft
+                                        : p.surfaceSubtle),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: _isFocused
+                                    ? p.accentBorder
+                                    : (paidThisWeek
+                                          ? p.paidBorder
+                                          : Colors.transparent),
                               ),
+                            ),
+                            child: Text(
+                              '#${widget.orderInVillage}',
+                              style: AppTypography.amount(
+                                context,
+                                fontSize: 10.5,
+                                color: _isFocused
+                                    ? p.accent
+                                    : (paidThisWeek ? p.paidDark : p.slate),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.titleSmall?.copyWith(
+                                          fontSize: 14.5,
+                                          color: p.ink,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      LucideIcons.chevronRight,
+                                      size: 13.5,
+                                      color: p.slateMuted,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 1.5),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        widget.customer.id,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          fontSize: 10.5,
+                                          color: p.slate,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    if (widget.onCall != null) ...[
+                                      const SizedBox(width: 6),
+                                      InkWell(
+                                        onTap: widget.onCall,
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 5,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: p.accentSoft,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            LucideIcons.phone,
+                                            size: 11,
+                                            color: p.accent,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                CurrencyFormatter.formatInr(balance),
+                                style: AppTypography.amount(
+                                  context,
+                                  fontSize: 15,
+                                  color: balance > 0 ? p.ink : p.paid,
+                                ),
+                              ),
+                              if (isPaidOff)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: StatusPill(
+                                    tone: LoanStatusTone.paidOff,
+                                  ),
+                                )
+                              else
+                                Text(
+                                  isTelugu ? 'బాకీ' : 'Due',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontSize: 10,
+                                    color: p.slateMuted,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                             ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    // Row 2: Compact 38dp Inline Payment Capsule
+                    Container(
+                      height: 38,
+                      padding: const EdgeInsets.only(left: 11, right: 3.5),
+                      decoration: BoxDecoration(
+                        color: _isFocused
+                            ? (p.isDark ? p.surfaceInput : p.surface)
+                            : (paidThisWeek ? p.paidSoft : p.surfaceInput),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _isFocused
+                              ? p.accent
+                              : (paidThisWeek ? p.paidBorder : p.ruleStrong),
+                          width: _isFocused ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            '₹',
                             style: AppTypography.amount(
                               context,
-                              fontSize: 15.5,
-                              color: paidThisWeek ? p.paidDark : p.ink,
+                              fontSize: 14.5,
+                              color: _isFocused
+                                  ? p.accent
+                                  : (paidThisWeek ? p.paidDark : p.slate),
                             ),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              filled: false,
-                              hintText: '0',
-                              hintStyle: AppTypography.amount(
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: TextField(
+                              controller: _ctrl,
+                              focusNode: widget.focusNode,
+                              textAlign: TextAlign.left,
+                              textInputAction: TextInputAction.next,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'^\d*\.?\d{0,2}$'),
+                                ),
+                              ],
+                              style: AppTypography.amount(
                                 context,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w500,
-                                color: p.slateMuted,
+                                fontSize: 15,
+                                color: paidThisWeek ? p.paidDark : p.ink,
                               ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 8,
+                              decoration: InputDecoration(
+                                isDense: true,
+                                filled: false,
+                                hintText: '0',
+                                hintStyle: AppTypography.amount(
+                                  context,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: p.slateMuted,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                  vertical: 6,
+                                ),
                               ),
+                              onSubmitted: (raw) {
+                                _commit(
+                                  double.tryParse(raw.trim()) ?? 0,
+                                  advance: true,
+                                );
+                              },
                             ),
-                            onSubmitted: (raw) {
-                              _commit(
-                                double.tryParse(raw.trim()) ?? 0,
-                                advance: true,
-                              );
-                            },
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Material(
-                          color: paidThisWeek
-                              ? p.paid
-                              : (p.isDark
-                                    ? p.accentSoft
-                                    : (p.isGlass
-                                          ? const Color(0xDE131824)
-                                          : p.ink)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              p.isGlass ? 12 : 9,
+                          const SizedBox(width: 6),
+                          Material(
+                            color: paidThisWeek
+                                ? p.paid
+                                : (_isFocused
+                                      ? p.accent
+                                      : (p.isDark
+                                            ? p.accentSoft
+                                            : (p.isGlass
+                                                  ? const Color(0xDE131824)
+                                                  : p.ink))),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              side: paidThisWeek || _isFocused
+                                  ? BorderSide.none
+                                  : BorderSide(
+                                      color: p.isDark
+                                          ? p.accentBorder
+                                          : (p.isGlass
+                                                ? Colors.white.withValues(
+                                                    alpha: 0.42,
+                                                  )
+                                                : Colors.transparent),
+                                    ),
                             ),
-                            side: paidThisWeek
-                                ? BorderSide.none
-                                : BorderSide(
-                                    color: p.isDark
-                                        ? p.accentBorder
-                                        : (p.isGlass
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.42,
-                                                )
-                                              : Colors.transparent),
-                                  ),
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(9),
-                            onTap: () {
-                              _commit(
-                                double.tryParse(_ctrl.text.trim()) ?? 0,
-                                advance: true,
-                              );
-                            },
-                            child: Container(
-                              height: 33,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                              ),
-                              alignment: Alignment.center,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    paidThisWeek
-                                        ? LucideIcons.check
-                                        : LucideIcons.arrowRight,
-                                    size: 13,
-                                    color: paidThisWeek
-                                        ? Colors.white
-                                        : (p.isDark
-                                              ? p.accentDark
-                                              : Colors.white),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    l10n.actionSaveAndNext,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontSize: 11.5,
-                                      color: paidThisWeek
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () {
+                                _commit(
+                                  double.tryParse(_ctrl.text.trim()) ?? 0,
+                                  advance: true,
+                                );
+                              },
+                              child: Container(
+                                height: 30,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                alignment: Alignment.center,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      paidThisWeek
+                                          ? LucideIcons.check
+                                          : LucideIcons.arrowRight,
+                                      size: 12.5,
+                                      color: paidThisWeek || _isFocused
                                           ? Colors.white
                                           : (p.isDark
                                                 ? p.accentDark
                                                 : Colors.white),
-                                      fontWeight: FontWeight.w700,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      l10n.actionSaveAndNext,
+                                      style: textTheme.labelSmall?.copyWith(
+                                        fontSize: 11,
+                                        color: paidThisWeek || _isFocused
+                                            ? Colors.white
+                                            : (p.isDark
+                                                  ? p.accentDark
+                                                  : Colors.white),
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+
+                    if (showLastWk || showClear || isPaidOff) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 5,
+                        children: [
+                          if (showLastWk)
+                            _PresetChip(
+                              label: l10n.quickCollectLastWeek(
+                                CurrencyFormatter.formatInr(prevWeekAmt),
+                              ),
+                              fg: p.accentDark,
+                              bg: p.accentSoft,
+                              border: p.accentBorder,
+                              onTap: () => _applyPreset(prevWeekAmt),
+                            ),
+                          if (showClear)
+                            _PresetChip(
+                              label: l10n.quickCollectClear(
+                                CurrencyFormatter.formatInr(clearAmount),
+                              ),
+                              fg: p.paidDark,
+                              bg: p.paidSoft,
+                              border: p.paidBorder,
+                              onTap: () => _applyPreset(clearAmount),
+                            ),
+                          if (isPaidOff)
+                            _PresetChip(
+                              label: l10n.actionRenewLoan,
+                              icon: LucideIcons.refreshCw,
+                              fg: p.waitingDark,
+                              bg: p.waitingSoft,
+                              border: p.waitingBorder,
+                              onTap: widget.onRenew,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (railColor != Colors.transparent)
+                Positioned(
+                  left: 3.5,
+                  top: 8,
+                  bottom: 8,
+                  width: 3,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: railColor,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
                     ),
                   ),
-
-                  // Compact Quick-fill presets & Paid Off renew pill
-                  if (showLastWk || showClear || isPaidOff) ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 5,
-                      children: [
-                        if (showLastWk)
-                          _PresetChip(
-                            label: l10n.quickCollectLastWeek(
-                              CurrencyFormatter.formatInr(prevWeekAmt),
-                            ),
-                            fg: p.accentDark,
-                            bg: p.accentSoft,
-                            border: p.accentBorder,
-                            onTap: () => _applyPreset(prevWeekAmt),
-                          ),
-                        if (showClear)
-                          _PresetChip(
-                            label: l10n.quickCollectClear(
-                              CurrencyFormatter.formatInr(clearAmount),
-                            ),
-                            fg: p.paidDark,
-                            bg: p.paidSoft,
-                            border: p.paidBorder,
-                            onTap: () => _applyPreset(clearAmount),
-                          ),
-                        if (isPaidOff)
-                          _PresetChip(
-                            label: l10n.actionRenewLoan,
-                            icon: LucideIcons.refreshCw,
-                            fg: p.waitingDark,
-                            bg: p.waitingSoft,
-                            border: p.waitingBorder,
-                            onTap: widget.onRenew,
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+                ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    }
 
     final endActions = <Widget>[
       if (widget.onCall != null)
@@ -1774,78 +2077,52 @@ class _QuickPaymentRowState extends State<_QuickPaymentRow> {
             : (endActions.length == 2 ? 0.44 : 0.25),
         children: endActions,
       ),
-      child: innerRow,
+      child: stubContent,
     );
 
-    if (p.isGlass) {
-      // Fast-path middle rows (95% of list): zero ClipRRect, zero CustomPaint,
-      // zero Path/Shader allocations per scroll frame.
-      if (!widget.isFirstInGroup && !widget.isLastInGroup) {
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.symmetric(
-              vertical: BorderSide(
-                color: p.isDark
-                    ? Colors.white.withValues(alpha: 0.32)
-                    : Colors.white.withValues(alpha: 0.88),
-                width: 1.4,
-              ),
-            ),
-          ),
-          child: slidable,
-        );
-      }
+    final topRadius = Radius.circular(p.isGlass ? 20 : 16);
+    final prevPerfSurface = widget.prevRowIsHeader
+        ? FinRouteReceiptColors.headerSurface(p)
+        : (widget.prevRowPaid ? paidStubBg : baseStubBg);
 
-      return Padding(
-        padding: EdgeInsets.only(bottom: widget.isLastInGroup ? 10 : 0),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: widget.isFirstInGroup && widget.isLastInGroup
-                ? p.cardShadow
-                : null,
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: CustomPaint(
-              foregroundPainter: LiquidGlassGroupRowPainter(
-                isFirst: widget.isFirstInGroup,
-                isLast: widget.isLastInGroup,
-                cornerRadius: corner,
-                isDark: p.isDark,
-              ),
-              child: slidable,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: widget.isLastInGroup ? 10 : 0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: rowBg,
-          borderRadius: radius,
-          border: Border(
-            left: BorderSide(color: rowBorderColor),
-            right: BorderSide(color: rowBorderColor),
-            top: widget.isFirstInGroup
-                ? BorderSide(color: rowBorderColor)
-                : BorderSide.none,
-            bottom: widget.isLastInGroup
-                ? BorderSide(color: rowBorderColor)
-                : BorderSide.none,
-          ),
-          boxShadow: widget.isFirstInGroup && widget.isLastInGroup
-              ? p.cardShadow
-              : null,
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: slidable,
+    final rollBody = Container(
+      decoration: BoxDecoration(
+        color: stubBg,
+        borderRadius: widget.isRollTop
+            ? BorderRadius.vertical(top: topRadius)
+            : BorderRadius.zero,
+        border: Border(
+          left: BorderSide(color: borderColor),
+          right: BorderSide(color: borderColor),
+          top: widget.isRollTop
+              ? BorderSide(color: borderColor)
+              : BorderSide.none,
         ),
       ),
+      child: widget.isRollTop
+          ? ClipRRect(
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular((p.isGlass ? 20 : 16) - 1),
+              ),
+              child: slidable,
+            )
+          : ClipRect(child: slidable),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.showTopPerforation)
+          FinRouteReceiptPerforation(
+            topSurfaceColor: prevPerfSurface,
+            bottomSurfaceColor: stubBg,
+          ),
+        rollBody,
+        if (widget.isLastInGroup) ...[
+          FinRouteReceiptSerratedEdge(surfaceColor: stubBg),
+          const SizedBox(height: 14),
+        ],
+      ],
     );
   }
 }

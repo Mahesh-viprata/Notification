@@ -394,10 +394,17 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
           }
           if (!collapsed) {
             for (var i = 0; i < sec.customers.length; i++) {
+              final prevPaidOff =
+                  i > 0 &&
+                  LedgerCalculator.statusOf(sec.customers[i - 1]) == 'Paid Off';
               flatEntries.add(
                 _DirectoryCustomerItem(
                   sec.customers[i],
-                  isFirstInGroup: i == 0,
+                  orderInVillage: i + 1,
+                  isRollTop: i == 0 && !showHeader,
+                  showTopPerforation: i > 0 || showHeader,
+                  prevRowIsHeader: i == 0 && showHeader,
+                  prevRowPaidOff: prevPaidOff,
                   isLastInGroup: i == sec.customers.length - 1,
                 ),
               );
@@ -538,7 +545,11 @@ class _LedgerDirectoryTabState extends State<LedgerDirectoryTab> {
                           customer: cust,
                           openWeeks: openWeeks,
                           reorderMode: state.reorderMode,
-                          isFirstInGroup: custItem.isFirstInGroup,
+                          orderInVillage: custItem.orderInVillage,
+                          isRollTop: custItem.isRollTop,
+                          showTopPerforation: custItem.showTopPerforation,
+                          prevRowIsHeader: custItem.prevRowIsHeader,
+                          prevRowPaidOff: custItem.prevRowPaidOff,
                           isLastInGroup: custItem.isLastInGroup,
                           onTap: () => widget.onOpenCustomerSheet(cust),
                           onLongPress: () => unawaited(
@@ -901,12 +912,20 @@ final class _DirectorySectionItem extends _DirectoryItem {
 final class _DirectoryCustomerItem extends _DirectoryItem {
   const _DirectoryCustomerItem(
     this.customer, {
-    required this.isFirstInGroup,
+    required this.orderInVillage,
+    required this.isRollTop,
+    required this.showTopPerforation,
+    required this.prevRowIsHeader,
+    required this.prevRowPaidOff,
     required this.isLastInGroup,
   });
 
   final LedgerCustomer customer;
-  final bool isFirstInGroup;
+  final int orderInVillage;
+  final bool isRollTop;
+  final bool showTopPerforation;
+  final bool prevRowIsHeader;
+  final bool prevRowPaidOff;
   final bool isLastInGroup;
 }
 
@@ -1125,128 +1144,166 @@ class _CollapsibleVillageHeader extends StatelessWidget {
     final p = context.palette;
     final hasMenu = onRename != null || onMoveUp != null || onDelete != null;
 
+    final isClosedCard = collapsed || section.customers.isEmpty;
+    final radius = Radius.circular(p.isGlass ? 20 : 16);
+    final borderColor = FinRouteReceiptColors.rollBorder(p);
+    final headerBg = FinRouteReceiptColors.headerSurface(p);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 12, 0, 6),
-      child: InkWell(
-        onTap: onToggle,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Icon(
-                collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
-                size: 16,
-                color: p.accent,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        section.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: p.ink,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.15,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: p.accentSoft,
-                        borderRadius: AppRadii.badge,
-                      ),
-                      child: Text(
-                        '${section.customers.length}',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontSize: 11,
-                          color: p.accent,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
+      padding: EdgeInsets.only(top: 6, bottom: isClosedCard ? 10 : 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: headerBg,
+          borderRadius: isClosedCard
+              ? BorderRadius.all(radius)
+              : BorderRadius.vertical(top: radius),
+          border: isClosedCard
+              ? Border.all(color: borderColor)
+              : Border(
+                  top: BorderSide(color: borderColor),
+                  left: BorderSide(color: borderColor),
+                  right: BorderSide(color: borderColor),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: isClosedCard
+                ? BorderRadius.all(radius)
+                : BorderRadius.vertical(top: radius),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${isTelugu ? 'చెల్లింపు' : 'Paid'} ${CurrencyFormatter.formatInr(section.totalPaid)}',
-                    style: AppTypography.amount(
-                      context,
-                      fontSize: 11,
-                      color: p.paidDark,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        collapsed
+                            ? LucideIcons.chevronRight
+                            : LucideIcons.chevronDown,
+                        size: 16,
+                        color: p.accent,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                section.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(
+                                      color: p.ink,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.15,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.accentSoft,
+                                borderRadius: AppRadii.badge,
+                              ),
+                              child: Text(
+                                '${section.customers.length}',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      fontSize: 11,
+                                      color: p.accent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (onAddHere != null) ...[
+                        const SizedBox(width: 6),
+                        InkWell(
+                          onTap: onAddHere,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: p.isGlass ? p.glassSurface : p.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: p.isGlass ? p.glassBorder : p.rule,
+                              ),
+                            ),
+                            child: Icon(
+                              LucideIcons.userPlus,
+                              size: 13.5,
+                              color: p.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (hasMenu) ...[
+                        const SizedBox(width: 4),
+                        InkWell(
+                          onTap: () => unawaited(_openVillageActions(context)),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: p.isGlass ? p.glassSurface : p.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: p.isGlass ? p.glassBorder : p.rule,
+                              ),
+                            ),
+                            child: Icon(
+                              LucideIcons.ellipsisVertical,
+                              size: 15,
+                              color: p.slate,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  Text(
-                    '${isTelugu ? 'బాకీ' : 'Due'} ${CurrencyFormatter.formatInr(section.balanceDue)}',
-                    style: AppTypography.amount(
-                      context,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: p.slate,
+                  const SizedBox(height: 5),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 21),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          '${isTelugu ? 'చెల్లింపు' : 'Paid'} ${CurrencyFormatter.formatInr(section.totalPaid)}',
+                          style: AppTypography.amount(
+                            context,
+                            fontSize: 11,
+                            color: p.paidDark,
+                          ),
+                        ),
+                        Text(
+                          '${isTelugu ? 'బాకీ' : 'Due'} ${CurrencyFormatter.formatInr(section.balanceDue)}',
+                          style: AppTypography.amount(
+                            context,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: p.slate,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              if (onAddHere != null) ...[
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: onAddHere,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: p.isGlass ? p.glassSurface : p.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: p.isGlass ? p.glassBorder : p.rule,
-                      ),
-                    ),
-                    child: Icon(
-                      LucideIcons.userPlus,
-                      size: 13.5,
-                      color: p.accent,
-                    ),
-                  ),
-                ),
-              ],
-              if (hasMenu) ...[
-                const SizedBox(width: 4),
-                InkWell(
-                  onTap: () => unawaited(_openVillageActions(context)),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: p.isGlass ? p.glassSurface : p.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: p.isGlass ? p.glassBorder : p.rule,
-                      ),
-                    ),
-                    child: Icon(
-                      LucideIcons.ellipsisVertical,
-                      size: 15,
-                      color: p.slate,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -1312,7 +1369,11 @@ class _BorrowerDirectoryRow extends StatelessWidget {
     required this.customer,
     required this.openWeeks,
     required this.reorderMode,
-    required this.isFirstInGroup,
+    required this.orderInVillage,
+    required this.isRollTop,
+    required this.showTopPerforation,
+    required this.prevRowIsHeader,
+    required this.prevRowPaidOff,
     required this.isLastInGroup,
     required this.onTap,
     required this.onEdit,
@@ -1327,7 +1388,11 @@ class _BorrowerDirectoryRow extends StatelessWidget {
   final LedgerCustomer customer;
   final List<LedgerWeek> openWeeks;
   final bool reorderMode;
-  final bool isFirstInGroup;
+  final int orderInVillage;
+  final bool isRollTop;
+  final bool showTopPerforation;
+  final bool prevRowIsHeader;
+  final bool prevRowPaidOff;
   final bool isLastInGroup;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -1365,32 +1430,29 @@ class _BorrowerDirectoryRow extends StatelessWidget {
     }
 
     final displayName = customer.name.isNotEmpty ? customer.name : customer.id;
-    final corner = p.isGlass ? 22.0 : AppRadii.md;
-    final radius = BorderRadius.only(
-      topLeft: isFirstInGroup ? Radius.circular(corner) : Radius.zero,
-      topRight: isFirstInGroup ? Radius.circular(corner) : Radius.zero,
-      bottomLeft: isLastInGroup ? Radius.circular(corner) : Radius.zero,
-      bottomRight: isLastInGroup ? Radius.circular(corner) : Radius.zero,
-    );
+    final corner = p.isGlass ? 20.0 : 16.0;
+    final topRadius = Radius.circular(corner);
 
-    final rowSurface = p.isGlass ? p.glassSurface : p.surface;
-    final rowBorder = p.isGlass ? p.glassBorder : p.rule;
+    final baseRowSurface = p.isGlass ? p.glassSurface : p.surface;
+    final paidRowSurface = p.isGlass
+        ? Color.alphaBlend(
+            p.paid.withValues(alpha: p.isDark ? 0.16 : 0.10),
+            p.glassSurface,
+          )
+        : p.paidRowTint;
+    final rowSurface = isPaidOff ? paidRowSurface : baseRowSurface;
+    final borderColor = FinRouteReceiptColors.rollBorder(p);
+    final insetRailColor = isPaidOff ? p.paid : Colors.transparent;
 
     final rowContent = Material(
       color: Colors.transparent,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-          if (!isFirstInGroup)
-            const Divider(height: 1, indent: 62, endIndent: 14),
           InkWell(
             onTap: onTap,
             onLongPress: reorderMode ? null : onLongPress,
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1467,6 +1529,24 @@ class _BorrowerDirectoryRow extends StatelessWidget {
                                 runSpacing: 2,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.surfaceSubtle,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      '#$orderInVillage',
+                                      style: AppTypography.amount(
+                                        context,
+                                        fontSize: 10,
+                                        color: p.slate,
+                                      ),
+                                    ),
+                                  ),
                                   Text(
                                     customer.id,
                                     style: textTheme.bodySmall?.copyWith(
@@ -1618,6 +1698,21 @@ class _BorrowerDirectoryRow extends StatelessWidget {
               ),
             ),
           ),
+          if (insetRailColor != Colors.transparent)
+            Positioned(
+              left: 3.5,
+              top: 10,
+              bottom: 10,
+              width: 3,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: insetRailColor,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1680,73 +1775,46 @@ class _BorrowerDirectoryRow extends StatelessWidget {
             child: rowContent,
           );
 
-    if (p.isGlass) {
-      if (!isFirstInGroup && !isLastInGroup) {
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: rowSurface,
-            border: Border.symmetric(
-              vertical: BorderSide(
-                color: p.isDark
-                    ? Colors.white.withValues(alpha: 0.32)
-                    : Colors.white.withValues(alpha: 0.88),
-                width: 1.4,
-              ),
-            ),
-          ),
-          child: slidableBody,
-        );
-      }
+    final prevPerfSurface = prevRowIsHeader
+        ? FinRouteReceiptColors.headerSurface(p)
+        : (prevRowPaidOff ? paidRowSurface : baseRowSurface);
 
-      return Padding(
-        padding: EdgeInsets.only(bottom: isLastInGroup ? 10 : 0),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: isFirstInGroup && isLastInGroup ? p.cardShadow : null,
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: rowSurface),
-              child: CustomPaint(
-                foregroundPainter: LiquidGlassGroupRowPainter(
-                  isFirst: isFirstInGroup,
-                  isLast: isLastInGroup,
-                  cornerRadius: corner,
-                  isDark: p.isDark,
-                ),
-                child: slidableBody,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLastInGroup ? 10 : 0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: rowSurface,
-          borderRadius: radius,
-          border: Border(
-            left: BorderSide(color: rowBorder),
-            right: BorderSide(color: rowBorder),
-            top: isFirstInGroup
-                ? BorderSide(color: rowBorder)
-                : BorderSide.none,
-            bottom: isLastInGroup
-                ? BorderSide(color: rowBorder)
-                : BorderSide.none,
-          ),
-          boxShadow: isFirstInGroup && isLastInGroup ? p.cardShadow : null,
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: slidableBody,
+    final rollBody = Container(
+      decoration: BoxDecoration(
+        color: rowSurface,
+        borderRadius: isRollTop
+            ? BorderRadius.vertical(top: topRadius)
+            : BorderRadius.zero,
+        border: Border(
+          left: BorderSide(color: borderColor),
+          right: BorderSide(color: borderColor),
+          top: isRollTop ? BorderSide(color: borderColor) : BorderSide.none,
         ),
       ),
+      child: isRollTop
+          ? ClipRRect(
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(corner - 1),
+              ),
+              child: slidableBody,
+            )
+          : ClipRect(child: slidableBody),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showTopPerforation)
+          FinRouteReceiptPerforation(
+            topSurfaceColor: prevPerfSurface,
+            bottomSurfaceColor: rowSurface,
+          ),
+        rollBody,
+        if (isLastInGroup) ...[
+          FinRouteReceiptSerratedEdge(surfaceColor: rowSurface),
+          const SizedBox(height: 14),
+        ],
+      ],
     );
   }
 }

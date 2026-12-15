@@ -74,7 +74,9 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
   void _scrollTabToTop(int index) {
     if (index < 0 || index >= _tabScrollControllers.length) return;
     final ctrl = _tabScrollControllers[index];
-    if (!ctrl.hasClients || ctrl.offset <= 4) return;
+    if (!ctrl.hasClients || ctrl.positions.length != 1 || ctrl.offset <= 4) {
+      return;
+    }
     unawaited(HapticFeedback.selectionClick());
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     if (reduceMotion) {
@@ -644,6 +646,18 @@ class _LedgerShellScreenState extends State<LedgerShellScreen> {
                           child: tabStage,
                         ),
                       ],
+                    ),
+                    floatingActionButton: FinRouteScrollToTopButton(
+                      key: const ValueKey('shell_scroll_to_top_button'),
+                      controller: _tabScrollControllers[_selectedIndex],
+                      enabled:
+                          !(_selectedIndex == 1 &&
+                              ledgerState.ledgerViewMode ==
+                                  LedgerViewMode.matrix),
+                      tooltip: context.isTelugu
+                          ? 'పైకి వెళ్ళండి'
+                          : 'Back to top',
+                      onTap: () => _scrollTabToTop(_selectedIndex),
                     ),
                     bottomNavigationBar: FloatingGlassDock(
                       selectedIndex: _selectedIndex,
